@@ -1,11 +1,11 @@
 // Ficheiro: App.tsx | Função: ponto de entrada — providers + fontes + RootNavigator (build 20 — gate visível com timeout)
 import 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { useFonts as useSora, Sora_700Bold, Sora_800ExtraBold } from '@expo-google-fonts/sora';
 import { DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { COLORS } from '@constants/theme';
@@ -54,6 +54,14 @@ function AppInner() {
     // Build 20: passa à frente após 4s se algo ficou pendurado — ver gate na UI.
     const t = setTimeout(() => setBypass(true), 4000);
     return () => clearTimeout(t);
+  }, []);
+
+  // React Query só sabe que a app voltou a primeiro plano se lho dissermos.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) =>
+      focusManager.setFocused(state === 'active'),
+    );
+    return () => sub.remove();
   }, []);
 
   // Boot-time: liga listeners de push e hidrata o contacto de emergência (P8).

@@ -1,6 +1,6 @@
 // Ficheiro: src/screens/network/NetworkScreen.tsx | Função: rede com hero card + acções por linha (Ligar/Convidar/Editar)
 // Ref. mockup: ecrã "A Tua Rede" com cartão navy + listagem por grupo + 3 acções por contacto.
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -9,6 +9,7 @@ import {
   Share,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +17,8 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
 import { useContacts, ContactRow } from '@hooks/useContacts';
+import { useContactRequests } from '@hooks/useContactRequests';
+import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
@@ -46,6 +49,22 @@ export default function NetworkScreen() {
   );
   const { contacts, byGroup, isLoading, refresh, removeContact, updateContact } =
     useContacts(myCoords);
+  const { t } = useT('ride');
+  const {
+    pending: pendingRequests,
+    declined: declinedRequests,
+    refresh: refreshRequests,
+  } = useContactRequests();
+
+  // Ao voltar a este separador, um pedido pode já ter sido aceite (por nós ou pelo outro).
+  useEffect(
+    () =>
+      navigation.addListener('focus', () => {
+        void refresh();
+        void refreshRequests();
+      }),
+    [navigation, refresh, refreshRequests],
+  );
 
   const showConfirm = useUiHostStore((s) => s.showConfirm);
   const showToast = useUiHostStore((s) => s.showToast);
@@ -137,7 +156,14 @@ export default function NetworkScreen() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
-          <RefreshControl refreshing={isLoading} onRefresh={refresh} tintColor={COLORS.navy} />
+          <RefreshControl
+            refreshing={isLoading}
+            onRefresh={() => {
+              void refresh();
+              void refreshRequests();
+            }}
+            tintColor={COLORS.navy}
+          />
         }
         showsVerticalScrollIndicator={false}
       >
@@ -162,6 +188,24 @@ export default function NetworkScreen() {
             <Text style={styles.addBtnText}>Adicionar</Text>
           </Pressable>
         </View>
+
+        {pendingRequests.length > 0 || declinedRequests.length > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('ContactRequests')}
+            accessibilityRole="button"
+            style={styles.requestsRow}
+          >
+            <Ionicons name="person-add-outline" size={18} color={COLORS.navy} />
+            <Text style={styles.requestsText}>{t('contact_requests_title')}</Text>
+            {pendingRequests.length > 0 ? (
+              <View style={styles.requestsCount}>
+                <Text style={styles.requestsCountText}>{pendingRequests.length}</Text>
+              </View>
+            ) : null}
+            <Ionicons name="chevron-forward" size={18} color={COLORS.text3} />
+          </TouchableOpacity>
+        ) : null}
 
         {GROUP_ORDER.map((g) => {
           const list = byGroup[g];
@@ -410,6 +454,27 @@ const styles = StyleSheet.create({
   },
   heroTitle: { color: COLORS.white, fontFamily: FONTS.soraBold, fontSize: 18 },
   pressed: { opacity: 0.85 },
+  requestsCount: {
+    alignItems: 'center',
+    backgroundColor: COLORS.amber,
+    borderRadius: 999,
+    minWidth: 24,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  requestsCountText: { color: COLORS.white, fontFamily: FONTS.soraBold, fontSize: 12 },
+  requestsRow: {
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderColor: COLORS.border,
+    borderRadius: 20,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+    padding: 14,
+  },
+  requestsText: { color: COLORS.text, flex: 1, fontFamily: FONTS.soraBold, fontSize: 14 },
   row: {
     alignItems: 'center',
     backgroundColor: COLORS.white,

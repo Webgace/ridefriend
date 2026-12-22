@@ -11,6 +11,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore, initializeAuthStore } from '@store/authStore';
 import { useMarketStore } from '@store/marketStore';
 import { COLORS, getTheme } from '@constants/theme';
+import { useContactRequests } from '@hooks/useContactRequests';
+import { useT } from '@hooks/useT';
 
 // Auth Stack Screens
 import PhoneInputScreen from '@screens/auth/PhoneInputScreen';
@@ -21,6 +23,7 @@ import MarketSelectScreen from '@screens/auth/MarketSelectScreen';
 import HomeTabScreen from '@screens/home/HomeTabScreen';
 import MapScreen from '@screens/map/MapScreen';
 import NetworkScreen from '@screens/network/NetworkScreen';
+import ContactRequestsScreen from '@screens/network/ContactRequestsScreen';
 import HistoryScreen from '@screens/history/HistoryScreen';
 import ProfileScreen from '@screens/profile/ProfileScreen';
 import EmergencyContactScreen from '@screens/profile/EmergencyContactScreen';
@@ -85,6 +88,7 @@ function OnboardingStack() {
 function MainTabs() {
   const { config } = useMarketStore();
   const theme = getTheme(config?.theme.accentColor);
+  const { pending } = useContactRequests();
 
   return (
     <Tab.Navigator
@@ -111,7 +115,12 @@ function MainTabs() {
       <Tab.Screen
         name="Network"
         component={NetworkScreen}
-        options={{ title: 'Rede', tabBarIcon: tabIcon('people') }}
+        options={{
+          title: 'Rede',
+          tabBarIcon: tabIcon('people'),
+          tabBarBadge: pending.length > 0 ? pending.length : undefined,
+          tabBarBadgeStyle: { backgroundColor: COLORS.amber, color: COLORS.white },
+        }}
       />
       <Tab.Screen
         name="History"
@@ -178,6 +187,7 @@ export function RootNavigator() {
  * MainStack — envolve as tabs e expõe screens modais (P8: EmergencyContact).
  */
 function MainStack() {
+  const { t } = useT('ride');
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={MainTabs} />
@@ -185,6 +195,11 @@ function MainStack() {
         name="Profile"
         component={ProfileScreen}
         options={{ headerShown: true, title: 'Perfil' }}
+      />
+      <Stack.Screen
+        name="ContactRequests"
+        component={ContactRequestsScreen}
+        options={{ headerShown: true, title: t('contact_requests_title') }}
       />
       <Stack.Screen
         name="EmergencyContact"

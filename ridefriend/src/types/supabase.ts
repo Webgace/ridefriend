@@ -317,6 +317,23 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      list_contact_requests: {
+        Args: Record<string, never>;
+        Returns: Array<{
+          requester_id: string;
+          name: string;
+          photo_url: string | null;
+          is_declined: boolean;
+        }>;
+      };
+      accept_contact_request: {
+        Args: { p_requester_id: string; p_group: ContactGroup };
+        Returns: undefined;
+      };
+      decline_contact_request: {
+        Args: { p_requester_id: string };
+        Returns: undefined;
+      };
       nearby_drivers: {
         Args: { p_user_id: string; p_radius_km: number };
         Returns: Array<{

@@ -1,11 +1,13 @@
-// Ficheiro: src/components/network/AddContactSheet.tsx | Função: bottom sheet com agenda / QR / pesquisa por número (P10)
-// Nota: a leitura da agenda do telemóvel exige `expo-contacts`; o QR exige `react-native-qrcode-svg`.
-// Esses imports são feitos lazy via require para que o ecrã funcione mesmo sem os pacotes instalados.
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+// Ficheiro: src/components/network/AddContactSheet.tsx | Função: bottom sheet com código / convite / agenda / pesquisa por número (P10)
+// Nota: a leitura da agenda exige `expo-contacts`, importado lazy via require para que o ecrã
+// funcione mesmo sem o pacote instalado.
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   Share,
   StyleSheet,
@@ -19,10 +21,20 @@ import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useMarket } from '@hooks/useMarket';
 import { toE164 } from '@utils/phone';
-import { getInviteUrl } from '@utils/invite';
+import { useInviteCode } from '@hooks/useInviteCode';
+import { useT } from '@hooks/useT';
+import InviteCodeCard from '@components/network/InviteCodeCard';
+import UseCodeForm from '@components/network/UseCodeForm';
 import { ContactGroup } from '@types/index';
 
-type Tab = 'agenda' | 'invite' | 'search';
+type Tab = 'code' | 'invite' | 'agenda' | 'search';
+
+const TABS: { value: Tab; labelKey: string }[] = [
+  { value: 'code', labelKey: 'add_tab_code' },
+  { value: 'invite', labelKey: 'add_tab_invite' },
+  { value: 'agenda', labelKey: 'add_tab_agenda' },
+  { value: 'search', labelKey: 'add_tab_phone' },
+];
 
 const GROUPS: { value: ContactGroup; label: string }[] = [
   { value: 'family', label: 'Família' },
@@ -54,7 +66,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
   const market = useMarket();
   const showToast = useUiHostStore((s) => s.showToast);
 
-  const [tab, setTab] = useState<Tab>('agenda');
+  const [tab, setTab] = useState<Tab>('code');
   const [group, setGroup] = useState<ContactGroup>('friend');
 
   const [agendaContacts, setAgendaContacts] = useState<AgendaContact[] | null>(null);
@@ -66,28 +78,14 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
   const [searchResult, setSearchResult] = useState<PhoneMatch | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
 
-  const inviteUrl = useMemo(() => getInviteUrl(user?.id), [user?.id]);
+  const { t } = useT('ride');
+  const invite = useInviteCode();
 
-  const addContactRow = useCallback(
-    async (contactUserId: string, contactName: string) => {
-      if (!user) return;
-      const { error } = await supabase.from('contacts').insert({
-        user_id: user.id,
-        contact_user_id: contactUserId,
-        group_type: group,
-      });
-      if (error) {
-        if (error.code === '23505') {
-          showToast({ message: `${contactName} já está na rede.`, tone: 'info' });
-          return;
-        }
-        showToast({ message: error.message, tone: 'error' });
-        return;
-      }
-      showToast({ message: `${contactName} adicionado.`, tone: 'success' });
-      onAdded();
-    },
-    [user, group, onAdded, showToast],
+  // A BD só mostra perfis de contactos mútuos: quem encontramos já está na rede.
+  const notifyAlreadyInNetwork = useCallback(
+    (contactName: string) =>
+      showToast({ message: `${contactName} já está na rede.`, tone: 'info' }),
+    [showToast],
   );
 
   /**
@@ -194,7 +192,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
           showToast({ message: 'Não foi possível encontrar o utilizador.', tone: 'error' });
           return;
         }
-        await addContactRow(u.id, u.name);
+        notifyAlreadyInNetwork(u.name);
         return;
       }
       // Caminho 2: não está no RideFriend — adiciona como phantom com o
@@ -206,7 +204,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
       }
       await addPhantomRow({ name: c.name, phone: fallback });
     },
-    [registeredSet, addContactRow, addPhantomRow, showToast],
+    [registeredSet, notifyAlreadyInNetwork, addPhantomRow, showToast],
   );
 
   const [phantomMode, setPhantomMode] = useState<{ phone: string } | null>(null);
@@ -248,77 +246,71 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
     }
   }, [searchQuery, showToast]);
 
-  const handleShareInvite = useCallback(async () => {
+  const inviteMessage = invite.buildMessage();
+  const handleShareInvite = async () => {
+    if (!inviteMessage) return;
     try {
-      await Share.share({
-        message: `Junta-te à minha rede no RideFriend: ${inviteUrl}`,
-        url: inviteUrl,
-      });
+      await Share.share({ message: inviteMessage });
     } catch {
       /* utilizador cancelou — sem op */
     }
-  }, [inviteUrl]);
-
-  // Tenta renderizar o QR — se o pacote não existir, mostra fallback amigável.
-  let QRView: React.ReactNode = null;
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const QRCode = require('react-native-qrcode-svg').default;
-    QRView = <QRCode value={inviteUrl} size={180} color={COLORS.navy} backgroundColor={COLORS.white} />;
-  } catch {
-    QRView = (
-      <View style={styles.qrFallback}>
-        <Text style={styles.qrFallbackText}>
-          Instala `react-native-qrcode-svg` para gerar o QR.
-        </Text>
-      </View>
-    );
-  }
+  };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.overlay}
+      >
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <Text style={styles.title}>Adicionar contacto</Text>
 
           <View style={styles.tabs}>
-            {(['agenda', 'invite', 'search'] as Tab[]).map((tk) => (
-              <Pressable key={tk} onPress={() => setTab(tk)} style={[styles.tab, tab === tk && styles.tabActive]}>
-                <Text style={[styles.tabText, tab === tk && styles.tabTextActive]}>
-                  {tk === 'agenda' ? 'Agenda' : tk === 'invite' ? 'Convidar' : 'Pesquisar'}
+            {TABS.map(({ value, labelKey }) => (
+              <Pressable
+                key={value}
+                onPress={() => setTab(value)}
+                style={[styles.tab, tab === value && styles.tabActive]}
+              >
+                <Text style={[styles.tabText, tab === value && styles.tabTextActive]}>
+                  {t(labelKey)}
                 </Text>
               </Pressable>
             ))}
           </View>
 
-          <View style={styles.groupRow}>
-            <Text style={styles.groupRowLabel}>Grupo</Text>
-            <View style={styles.groupChips}>
-              {GROUPS.map((g) => (
-                <Pressable
-                  key={g.value}
-                  onPress={() => setGroup(g.value)}
-                  style={[
-                    styles.groupChip,
-                    {
-                      backgroundColor:
-                        group === g.value ? RELATION_COLORS[g.value].fg : RELATION_COLORS[g.value].bg,
-                    },
-                  ]}
-                >
-                  <Text
+          {tab !== 'invite' && (
+            <View style={styles.groupRow}>
+              <Text style={styles.groupRowLabel}>Grupo</Text>
+              <View style={styles.groupChips}>
+                {GROUPS.map((g) => (
+                  <Pressable
+                    key={g.value}
+                    onPress={() => setGroup(g.value)}
                     style={[
-                      styles.groupChipText,
-                      { color: group === g.value ? COLORS.white : RELATION_COLORS[g.value].fg },
+                      styles.groupChip,
+                      {
+                        backgroundColor:
+                          group === g.value ? RELATION_COLORS[g.value].fg : RELATION_COLORS[g.value].bg,
+                      },
                     ]}
                   >
-                    {g.label}
-                  </Text>
-                </Pressable>
-              ))}
+                    <Text
+                      style={[
+                        styles.groupChipText,
+                        { color: group === g.value ? COLORS.white : RELATION_COLORS[g.value].fg },
+                      ]}
+                    >
+                      {g.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
-          </View>
+          )}
+
+          {tab === 'code' && <UseCodeForm group={group} onDone={onAdded} />}
 
           {tab === 'agenda' && (
             <View style={styles.tabContent}>
@@ -368,13 +360,18 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
 
           {tab === 'invite' && (
             <View style={[styles.tabContent, { alignItems: 'center', gap: 14 }]}>
-              {QRView}
-              <Text style={styles.inviteUrl}>{inviteUrl}</Text>
+              <InviteCodeCard invite={invite} />
               <Pressable
                 onPress={handleShareInvite}
-                style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
+                disabled={!inviteMessage}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  styles.stretch,
+                  pressed && styles.pressed,
+                  !inviteMessage && styles.disabled,
+                ]}
               >
-                <Text style={styles.primaryBtnText}>Partilhar link</Text>
+                <Text style={styles.primaryBtnText}>{t('invite_send')}</Text>
               </Pressable>
             </View>
           )}
@@ -409,7 +406,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
                     <Text style={styles.searchPhone}>{searchResult.phone}</Text>
                   </View>
                   <Pressable
-                    onPress={() => addContactRow(searchResult.id, searchResult.name)}
+                    onPress={() => notifyAlreadyInNetwork(searchResult.name)}
                     style={({ pressed }) => [styles.primaryBtnInline, pressed && styles.pressed]}
                   >
                     <Text style={styles.primaryBtnText}>Adicionar</Text>
@@ -453,7 +450,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
             <Text style={styles.closeBtnText}>Fechar</Text>
           </Pressable>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -490,8 +487,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-
-  inviteUrl: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 12 },
 
   onAppBadge: { backgroundColor: COLORS.greenLight, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
   onAppBadgeText: { color: COLORS.green, fontFamily: FONTS.bodySemi, fontSize: 11 },
@@ -530,18 +525,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   primaryBtnText: { color: COLORS.white, fontFamily: FONTS.soraBold, fontSize: 13 },
-  qrFallback: {
-    alignItems: 'center',
-    borderColor: COLORS.border,
-    borderRadius: 16,
-    borderWidth: 1,
-    height: 180,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    width: 180,
-  },
-
-  qrFallbackText: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 12, textAlign: 'center' },
   searchName: { color: COLORS.text, fontFamily: FONTS.bodySemi, fontSize: 14 },
   searchPhone: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 12 },
   searchResult: {
@@ -561,6 +544,8 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 32,
   },
+
+  stretch: { alignSelf: 'stretch' },
 
   tab: {
     alignItems: 'center',

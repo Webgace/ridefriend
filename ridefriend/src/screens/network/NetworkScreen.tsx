@@ -17,10 +17,10 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
 import { useContacts, ContactRow } from '@hooks/useContacts';
+import { useInviteCode } from '@hooks/useInviteCode';
 import { useContactRequests } from '@hooks/useContactRequests';
 import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
-import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import AvatarBadge from '@components/ui/AvatarBadge';
 import SOSButton from '@components/ui/SOSButton';
@@ -29,7 +29,6 @@ import AddContactSheet from '@components/network/AddContactSheet';
 import EditContactSheet from '@components/network/EditContactSheet';
 import ContactActionsSheet from '@components/network/ContactActionsSheet';
 import { ContactGroup } from '@types/index';
-import { getInviteUrl } from '@utils/invite';
 
 const GROUP_ORDER: ContactGroup[] = ['family', 'friend', 'colleague', 'neighbour'];
 const GROUP_LABEL: Record<ContactGroup, string> = {
@@ -41,7 +40,6 @@ const GROUP_LABEL: Record<ContactGroup, string> = {
 
 export default function NetworkScreen() {
   const navigation = useNavigation<any>();
-  const { user } = useAuthStore();
   const { myLocation } = useLocation();
   const myCoords = useMemo(
     () => (myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : null),
@@ -75,7 +73,7 @@ export default function NetworkScreen() {
   const [sosOpen, setSosOpen] = useState(false);
 
   const activeCount = contacts.filter((c) => c.status !== 'offline').length;
-  const inviteUrl = getInviteUrl(user?.id);
+  const { buildMessage } = useInviteCode();
 
   const handleInvite = useCallback(
     async (c: ContactRow) => {
@@ -89,7 +87,11 @@ export default function NetworkScreen() {
         return;
       }
       const phone = c.phone.replace(/[^+\d]/g, '').replace(/^\+/, '');
-      const text = `Olá ${c.name}! Junta-te à minha rede no RideFriend: ${inviteUrl}`;
+      const text = buildMessage(c.name);
+      if (!text) {
+        showToast({ message: t('invite_code_failed'), tone: 'error' });
+        return;
+      }
       const wa = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(text)}`;
       try {
         const can = await Linking.canOpenURL(wa);
@@ -112,7 +114,7 @@ export default function NetworkScreen() {
         /* utilizador cancelou */
       }
     },
-    [inviteUrl, showToast],
+    [buildMessage, showToast, t],
   );
 
   const handleSaveEdit = useCallback(
@@ -254,6 +256,7 @@ export default function NetworkScreen() {
         onAdded={() => {
           setAddOpen(false);
           void refresh();
+          void refreshRequests();
         }}
       />
 

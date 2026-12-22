@@ -70,8 +70,8 @@ Depois executa, por esta ordem, as migrações em `ridefriend/`:
 3. `supabase_migration_social_auth.sql`
 4. `supabase_migration_security_privacy.sql` (no fim do ficheiro há consultas
    para rever à mão quem já é admin)
-5. `supabase_migration_app_content.sql` (textos editáveis pelo admin)
-6. `supabase_migration_legal_content.sql` (privacidade, termos, apoio e links)
+5. `supabase_migration_app_content.sql` (textos e links editáveis no painel admin)
+6. `supabase_migration_legal_content.sql` (privacidade, termos, apoio, contactos e links)
 
 Se voltares a correr uma das três primeiras, corre a 4 outra vez a seguir:
 a 1 e a 3 repõem regras antigas.

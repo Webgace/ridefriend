@@ -4,6 +4,7 @@ import React, { useCallback } from 'react';
 import { Linking, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 
 interface Props {
   visible: boolean;
@@ -18,6 +19,7 @@ export default function ContactActionsSheet({
   contactPhone,
   onClose,
 }: Props) {
+  const { t } = useT('screens');
   const dial = useCallback(
     async (scheme: 'tel' | 'sms' | 'whatsapp') => {
       const phone = contactPhone.replace(/[^+\d]/g, '');
@@ -67,17 +69,17 @@ export default function ContactActionsSheet({
 
           <ActionRow
             icon={<Ionicons name="call" size={18} color={COLORS.navy} />}
-            label="Ligar"
+            label={t('contact_actions.call')}
             onPress={() => dial('tel')}
           />
           <ActionRow
             icon={<Ionicons name="chatbubble" size={18} color={COLORS.navy} />}
-            label="SMS"
+            label={t('contact_actions.sms')}
             onPress={() => dial('sms')}
           />
           <ActionRow
             icon={<FontAwesome name="whatsapp" size={20} color="#25D366" />}
-            label="WhatsApp"
+            label={t('contact_actions.whatsapp')}
             onPress={() => dial('whatsapp')}
           />
         </Pressable>

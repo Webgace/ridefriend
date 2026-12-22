@@ -1,5 +1,5 @@
 // Ficheiro: src/screens/auth/OnboardingScreen.tsx | Função: 2-step (confirmar mercado + criar perfil) — polido v2
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Linking,
@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
-import i18n from '@i18n/index';
+import { useT } from '@hooks/useT';
 import { useMarket } from '@hooks/useMarket';
 import { useAppConfig } from '@hooks/useAppConfig';
 import { publicLink } from '@config/publicLinks';
@@ -26,28 +26,23 @@ import MarketSelectScreen from './MarketSelectScreen';
 
 type Role = 'passenger' | 'driver' | 'both';
 
-const ROLE_OPTIONS: { value: Role; label: string; sub: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
-  { value: 'passenger', label: 'Passageiro', sub: 'Pedir boleias', icon: 'walk-outline' },
-  { value: 'driver', label: 'Motorista', sub: 'Dar boleias', icon: 'car-outline' },
-  { value: 'both', label: 'Ambos', sub: 'Pedir e dar', icon: 'sync-outline' },
+const ROLE_OPTIONS: { value: Role; labelKey: string; subKey: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { value: 'passenger', labelKey: 'onboarding.role_passenger', subKey: 'onboarding.role_passenger_sub', icon: 'walk-outline' },
+  { value: 'driver', labelKey: 'onboarding.role_driver', subKey: 'onboarding.role_driver_sub', icon: 'car-outline' },
+  { value: 'both', labelKey: 'onboarding.role_both', subKey: 'onboarding.role_both_sub', icon: 'sync-outline' },
 ];
 
-const ADDRESS_LABEL: Record<MarketCode, string> = {
-  ao: 'Bairro',
-  mz: 'Bairro',
-  br: 'Bairro',
-  cv: 'Bairro',
-  ng: 'Area',
-  pt: 'Localidade',
+const ADDRESS_LABEL_KEY: Record<MarketCode, string> = {
+  ao: 'onboarding.address_bairro',
+  mz: 'onboarding.address_bairro',
+  br: 'onboarding.address_bairro',
+  cv: 'onboarding.address_bairro',
+  ng: 'onboarding.address_area',
+  pt: 'onboarding.address_localidade',
 };
 
-function languageForMarket(code: MarketCode) {
-  if (code === 'br') return 'pt-BR';
-  if (code === 'ng') return 'en';
-  return 'pt';
-}
-
 export default function OnboardingScreen() {
+  const { t } = useT('screens');
   // useMarket() faz spread do MarketConfig + adiciona setMarket — não tem campo `config`.
   const market = useMarket();
   const setMarket = market.setMarket;
@@ -69,29 +64,28 @@ export default function OnboardingScreen() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const addressLabel = useMemo(() => ADDRESS_LABEL[market.code] ?? 'Localidade', [market.code]);
+  const addressLabel = t(ADDRESS_LABEL_KEY[market.code]);
 
   const handleMarketSelect = async (marketCode: MarketCode) => {
     await setMarket(marketCode);
-    i18n.changeLanguage(languageForMarket(marketCode));
     setShowMarketPicker(false);
   };
 
   const handleCreateProfile = async () => {
     if (!name.trim()) {
-      showToast({ message: 'Por favor indica o teu nome.', tone: 'error' });
+      showToast({ message: t('onboarding.name_required'), tone: 'error' });
       return;
     }
     if (!neighborhood.trim()) {
       showToast({
-        message: `Por favor indica a tua ${addressLabel.toLowerCase()}.`,
+        message: t('onboarding.address_required', { label: addressLabel.toLowerCase() }),
         tone: 'error',
       });
       return;
     }
     if (!termsAccepted) {
       showToast({
-        message: 'Tens de aceitar os Termos e a Política de Privacidade.',
+        message: t('onboarding.terms_required'),
         tone: 'error',
       });
       return;
@@ -109,9 +103,9 @@ export default function OnboardingScreen() {
         auth_provider: authProvider,
         photo_url: stubUser?.avatar ?? null,
       });
-      showToast({ message: 'Perfil criado com sucesso.', tone: 'success' });
+      showToast({ message: t('onboarding.created'), tone: 'success' });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Falha ao criar perfil.';
+      const message = error instanceof Error ? error.message : t('onboarding.create_failed');
       showToast({ message, tone: 'error' });
     } finally {
       setLoading(false);
@@ -138,7 +132,7 @@ export default function OnboardingScreen() {
           <View style={styles.progressRow}>
             <View style={[styles.progressDot, styles.progressDotActive]} />
             <View style={[styles.progressDot, stepNumber === 2 && styles.progressDotActive]} />
-            <Text style={styles.progressText}>Passo {stepNumber} de 2</Text>
+            <Text style={styles.progressText}>{t('onboarding.step', { n: stepNumber })}</Text>
           </View>
 
           {step === 'confirm' ? (
@@ -150,9 +144,7 @@ export default function OnboardingScreen() {
           ) : (
             <ProfileStep
               addressLabel={addressLabel}
-              addressPlaceholder={
-                market.code === 'pt' ? 'Localidade' : market.code === 'ng' ? 'Area' : 'Bairro'
-              }
+              addressPlaceholder={addressLabel}
               name={name}
               email={email}
               neighborhood={neighborhood}
@@ -183,6 +175,7 @@ interface ConfirmProps {
 }
 
 function ConfirmStep({ marketName, onContinue, onChangeMarket }: ConfirmProps) {
+  const { t } = useT('screens');
   return (
     <View style={styles.step}>
       <View style={styles.hero}>
@@ -191,28 +184,28 @@ function ConfirmStep({ marketName, onContinue, onChangeMarket }: ConfirmProps) {
         <View style={styles.heroIconWrap}>
           <Ionicons name="location" size={26} color={COLORS.amber} />
         </View>
-        <Text style={styles.heroTitle}>Detectámos o teu mercado</Text>
+        <Text style={styles.heroTitle}>{t('onboarding.market_title')}</Text>
         <Text style={styles.heroValue}>{marketName}</Text>
         <Text style={styles.heroBody}>
-          Confirma para usar os mapas, paragens e contactos locais.
+          {t('onboarding.market_body')}
         </Text>
       </View>
 
       <Pressable
         onPress={onContinue}
         accessibilityRole="button"
-        accessibilityLabel="Sim, continuar"
+        accessibilityLabel={t('onboarding.continue')}
         style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
       >
-        <Text style={styles.primaryBtnText}>Sim, continuar</Text>
+        <Text style={styles.primaryBtnText}>{t('onboarding.continue')}</Text>
       </Pressable>
       <Pressable
         onPress={onChangeMarket}
         accessibilityRole="button"
-        accessibilityLabel="Mudar mercado"
+        accessibilityLabel={t('onboarding.change_market')}
         style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
       >
-        <Text style={styles.secondaryBtnText}>Mudar mercado</Text>
+        <Text style={styles.secondaryBtnText}>{t('onboarding.change_market')}</Text>
       </Pressable>
     </View>
   );
@@ -257,6 +250,7 @@ function ProfileStep({
   onSubmit,
   onBack,
 }: ProfileProps) {
+  const { t } = useT('screens');
   const openLegal = (url: string | null) => {
     if (!url) return;
     Linking.openURL(url).catch(() => null);
@@ -268,36 +262,36 @@ function ProfileStep({
         <Pressable
           onPress={onBack}
           accessibilityRole="button"
-          accessibilityLabel="Voltar"
+          accessibilityLabel={t('common:back')}
           style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
         >
           <Ionicons name="chevron-back" size={20} color={COLORS.text} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={styles.stepTitle}>Completa o teu perfil</Text>
-          <Text style={styles.stepSub}>Para te identificarmos na rede.</Text>
+          <Text style={styles.stepTitle}>{t('onboarding.profile_title')}</Text>
+          <Text style={styles.stepSub}>{t('onboarding.profile_sub')}</Text>
         </View>
       </View>
 
       <View style={styles.fieldGroup}>
-        <Text style={styles.fieldLabel}>Nome completo</Text>
+        <Text style={styles.fieldLabel}>{t('onboarding.name_label')}</Text>
         <TextInput
           style={styles.input}
           value={name}
           onChangeText={onNameChange}
-          placeholder="Ana Silva"
+          placeholder={t('onboarding.name_placeholder')}
           placeholderTextColor={COLORS.text3}
           autoCapitalize="words"
         />
       </View>
 
       <View style={styles.fieldGroup}>
-        <Text style={styles.fieldLabel}>Email (opcional)</Text>
+        <Text style={styles.fieldLabel}>{t('onboarding.email_label')}</Text>
         <TextInput
           style={styles.input}
           value={email}
           onChangeText={onEmailChange}
-          placeholder="ana@exemplo.com"
+          placeholder={t('onboarding.email_placeholder')}
           keyboardType="email-address"
           placeholderTextColor={COLORS.text3}
           autoCapitalize="none"
@@ -316,7 +310,7 @@ function ProfileStep({
       </View>
 
       <View style={styles.fieldGroup}>
-        <Text style={styles.fieldLabel}>Como vais usar a app?</Text>
+        <Text style={styles.fieldLabel}>{t('onboarding.role_question')}</Text>
         <View style={styles.roleRow}>
           {ROLE_OPTIONS.map((r) => {
             const active = r.value === role;
@@ -325,7 +319,7 @@ function ProfileStep({
                 key={r.value}
                 onPress={() => onRoleChange(r.value)}
                 accessibilityRole="button"
-                accessibilityLabel={r.label}
+                accessibilityLabel={t(r.labelKey)}
                 style={({ pressed }) => [
                   styles.roleCard,
                   active && styles.roleCardActive,
@@ -338,10 +332,10 @@ function ProfileStep({
                   color={active ? COLORS.white : COLORS.text}
                 />
                 <Text style={[styles.roleLabel, active && styles.roleLabelActive]}>
-                  {r.label}
+                  {t(r.labelKey)}
                 </Text>
                 <Text style={[styles.roleSub, active && styles.roleSubActive]}>
-                  {r.sub}
+                  {t(r.subKey)}
                 </Text>
               </Pressable>
             );
@@ -353,7 +347,7 @@ function ProfileStep({
         onPress={onTermsToggle}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: termsAccepted }}
-        accessibilityLabel="Aceito os Termos e a Política de Privacidade"
+        accessibilityLabel={t('onboarding.terms_a11y')}
         style={({ pressed }) => [styles.termsRow, pressed && styles.pressed]}
       >
         <View style={[styles.checkbox, termsAccepted && styles.checkboxOn]}>
@@ -362,19 +356,19 @@ function ProfileStep({
           ) : null}
         </View>
         <Text style={styles.termsText}>
-          Aceito os{' '}
+          {t('onboarding.terms_before')}{' '}
           <Text
             style={[styles.termsLink, !termsUrl && styles.termsLinkDisabled]}
             onPress={() => openLegal(termsUrl)}
           >
-            Termos
+            {t('onboarding.terms_link')}
           </Text>{' '}
-          e a{' '}
+          {t('onboarding.terms_between')}{' '}
           <Text
             style={[styles.termsLink, !privacyUrl && styles.termsLinkDisabled]}
             onPress={() => openLegal(privacyUrl)}
           >
-            Política de Privacidade
+            {t('onboarding.privacy_link')}
           </Text>
           .
         </Text>
@@ -384,14 +378,14 @@ function ProfileStep({
         onPress={onSubmit}
         disabled={loading || !termsAccepted}
         accessibilityRole="button"
-        accessibilityLabel="Criar perfil"
+        accessibilityLabel={t('onboarding.submit')}
         style={({ pressed }) => [
           styles.primaryBtn,
           pressed && styles.pressed,
           (loading || !termsAccepted) && styles.btnDisabled,
         ]}
       >
-        <Text style={styles.primaryBtnText}>{loading ? 'A guardar...' : 'Criar perfil'}</Text>
+        <Text style={styles.primaryBtnText}>{loading ? t('onboarding.saving') : t('onboarding.submit')}</Text>
       </Pressable>
     </View>
   );

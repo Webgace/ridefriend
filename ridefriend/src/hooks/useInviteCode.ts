@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getMyInviteCode } from '@services/inviteCodes.service';
 import { useAuthStore } from '@store/authStore';
+import { useAppConfig } from '@hooks/useAppConfig';
 import { useT } from '@hooks/useT';
 import { APP_DOWNLOAD_URL, formatInviteCode } from '@utils/invite';
 
@@ -16,12 +17,16 @@ export interface UseInviteCodeResult {
   renew: () => Promise<void>;
   /** Mensagem em nome do utilizador; null enquanto não houver código. */
   buildMessage: (friendName?: string) => string | null;
+  /** Página de instalação (definida pelo admin, ou a Play Store). */
+  downloadUrl: string;
 }
 
 export function useInviteCode(): UseInviteCodeResult {
   const { t } = useT('ride');
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const myName = useAuthStore((s) => s.user?.name ?? '');
+  const { config } = useAppConfig();
+  const downloadUrl = config.app_download_url || APP_DOWNLOAD_URL;
   const queryClient = useQueryClient();
   const queryKey = ['invite-code', userId];
 
@@ -46,9 +51,9 @@ export function useInviteCode(): UseInviteCodeResult {
         ? t('invite_greeting_name', { friend: friendName })
         : t('invite_greeting');
       const intro = myName ? ` ${t('invite_intro', { name: myName })}` : '';
-      return `${greeting}${intro} ${t('invite_message', { url: APP_DOWNLOAD_URL, code })}`;
+      return `${greeting}${intro} ${t('invite_message', { url: downloadUrl, code })}`;
     },
-    [code, myName, t],
+    [code, downloadUrl, myName, t],
   );
 
   return {
@@ -60,5 +65,6 @@ export function useInviteCode(): UseInviteCodeResult {
       await renewMutation.mutateAsync();
     },
     buildMessage,
+    downloadUrl,
   };
 }

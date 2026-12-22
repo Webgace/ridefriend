@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useContacts } from '@hooks/useContacts';
@@ -35,6 +36,7 @@ function Stars({ score, size = 13, dim = 'rgba(255,255,255,0.35)' }: { score: nu
 }
 
 export default function ProfileScreen() {
+  const { t } = useT('screens');
   const navigation = useNavigation<any>();
   const { user, logout } = useAuthStore();
   const showConfirm = useUiHostStore((s) => s.showConfirm);
@@ -57,10 +59,10 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     showConfirm({
-      title: 'Sair?',
-      message: 'A sessão será terminada neste dispositivo.',
-      confirmLabel: 'Sair',
-      cancelLabel: 'Cancelar',
+      title: t('profile.logout_title'),
+      message: t('profile.logout_body'),
+      confirmLabel: t('profile.logout'),
+      cancelLabel: t('common:cancel'),
       destructive: true,
       onConfirm: async () => {
         await logout();
@@ -100,7 +102,7 @@ export default function ProfileScreen() {
               <View style={styles.heroRatingRow}>
                 <Stars score={user?.rating ?? 0} />
                 <Text style={styles.heroRatingText}>
-                  {(user?.rating ?? 0).toFixed(1)} · {user?.totalRides ?? 0} boleias
+                  {(user?.rating ?? 0).toFixed(1)} · {t('profile.ride_count', { n: user?.totalRides ?? 0 })}
                 </Text>
               </View>
             </View>
@@ -109,26 +111,26 @@ export default function ProfileScreen() {
 
         {/* Stats row */}
         <View style={styles.statsRow}>
-          <Stat label="Recebidas" value={stats.received} />
-          <Stat label="Dadas" value={stats.given} />
-          <Stat label="Rede" value={stats.network} />
+          <Stat label={t('profile.received')} value={stats.received} />
+          <Stat label={t('profile.given')} value={stats.given} />
+          <Stat label={t('profile.network')} value={stats.network} />
         </View>
 
         {/* Quick actions */}
         <View style={styles.actionsRow}>
           <ActionPill
             icon={<Ionicons name="settings-outline" size={16} color={COLORS.text} />}
-            label="Definições"
+            label={t('profile.settings')}
             onPress={() => navigation.navigate('Settings')}
           />
           <ActionPill
             icon={<Ionicons name="time-outline" size={16} color={COLORS.text} />}
-            label="Histórico"
+            label={t('profile.history')}
             onPress={openHistoryTab}
           />
           <ActionPill
             icon={<Ionicons name="shield-outline" size={16} color={COLORS.text} />}
-            label="Emergência"
+            label={t('profile.emergency')}
             onPress={() => navigation.navigate('EmergencyContact')}
           />
         </View>
@@ -149,10 +151,10 @@ export default function ProfileScreen() {
         {/* Recent rides */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Últimas Boleias</Text>
+            <Text style={styles.sectionTitle}>{t('profile.recent_rides')}</Text>
             {rides.length > RECENT_RIDES_LIMIT ? (
               <Pressable onPress={openHistoryTab} accessibilityRole="button">
-                <Text style={styles.sectionLink}>Ver tudo →</Text>
+                <Text style={styles.sectionLink}>{t('profile.see_all')}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -160,7 +162,7 @@ export default function ProfileScreen() {
             <ActivityIndicator color={COLORS.navy} style={{ marginVertical: 16 }} />
           ) : recentRides.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>Ainda sem boleias.</Text>
+              <Text style={styles.emptyText}>{t('profile.no_rides')}</Text>
             </View>
           ) : (
             <View style={styles.list}>
@@ -173,12 +175,12 @@ export default function ProfileScreen() {
 
         {/* Recent ratings */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Avaliações Recentes</Text>
+          <Text style={styles.sectionTitle}>{t('profile.recent_ratings')}</Text>
           {ratingsLoading ? (
             <ActivityIndicator color={COLORS.navy} style={{ marginVertical: 16 }} />
           ) : ratings.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>Sem avaliações ainda.</Text>
+              <Text style={styles.emptyText}>{t('profile.no_ratings')}</Text>
             </View>
           ) : (
             <View style={styles.list}>
@@ -202,11 +204,11 @@ export default function ProfileScreen() {
         <Pressable
           onPress={handleLogout}
           accessibilityRole="button"
-          accessibilityLabel="Sair"
+          accessibilityLabel={t('profile.logout')}
           style={({ pressed }) => [styles.logoutBtn, pressed && styles.pressed]}
         >
           <Ionicons name="log-out-outline" size={16} color={COLORS.red} />
-          <Text style={styles.logoutBtnText}>Sair</Text>
+          <Text style={styles.logoutBtnText}>{t('profile.logout')}</Text>
         </Pressable>
       </ScrollView>
     </SafeAreaView>

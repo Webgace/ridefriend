@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { MarketCode, MarketConfig } from '@types/index';
 import { getMarketConfig } from '@config/markets';
+import i18n from '@i18n/index';
 import * as SecureStore from 'expo-secure-store';
 
 interface MarketStore {
@@ -25,6 +26,9 @@ export const useMarketStore = create<MarketStore>((set) => ({
 
       // Persist market choice
       await SecureStore.setItemAsync(MARKET_STORAGE_KEY, code);
+      // A língua segue sempre o mercado, com o código completo ('en-NG'): só
+      // esses existem em i18n/resources.ts.
+      await i18n.changeLanguage(config.locale);
     } catch (error) {
       console.error('Error setting market:', error);
       throw error;

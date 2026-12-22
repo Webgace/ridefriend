@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
 import { useAuthStore } from '@store/authStore';
@@ -23,6 +24,7 @@ import {
   AppConfigKey,
 } from '@hooks/useAppConfig';
 import { supabase } from '@services/supabase';
+import { configValueProblem } from '@utils/configValue';
 import BannerFormSheet from '@components/admin/BannerFormSheet';
 
 const CONFIG_FIELDS: { key: AppConfigKey; label: string; placeholder: string }[] = [
@@ -31,6 +33,16 @@ const CONFIG_FIELDS: { key: AppConfigKey; label: string; placeholder: string }[]
   { key: 'privacy_email', label: 'Email de privacidade', placeholder: 'privacidade@...' },
   { key: 'privacy_url', label: 'URL da Política de Privacidade', placeholder: 'https://...' },
   { key: 'terms_url', label: 'URL dos Termos', placeholder: 'https://...' },
+  { key: 'support_url', label: 'URL da página de suporte', placeholder: 'https://...' },
+  { key: 'delete_account_url', label: 'URL para eliminar conta', placeholder: 'https://...' },
+  {
+    key: 'app_download_url',
+    label: 'Link de instalação nos convites (vazio = Play Store)',
+    placeholder: 'https://...',
+  },
+];
+
+const ADMIN_FIELDS: typeof CONFIG_FIELDS = [
   {
     key: 'admin_emails',
     label: 'Admins (emails separados por vírgula)',
@@ -48,6 +60,7 @@ const OTP_CHANNELS: { value: 'sms' | 'whatsapp'; label: string; hint: string }[]
 ];
 
 export default function AdminScreen() {
+  const navigation = useNavigation<any>();
   const { user } = useAuthStore();
   const showToast = useUiHostStore((s) => s.showToast);
   const showConfirm = useUiHostStore((s) => s.showConfirm);
@@ -57,6 +70,7 @@ export default function AdminScreen() {
 
   const [drafts, setDrafts] = useState<Partial<Record<AppConfigKey, string>>>({});
   const [savingKey, setSavingKey] = useState<AppConfigKey | null>(null);
+  const [otpSaving, setOtpSaving] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Banner | null>(null);
 
@@ -82,7 +96,6 @@ export default function AdminScreen() {
     ((config.otp_channel ?? 'sms') as string).toLowerCase() === 'whatsapp'
       ? 'whatsapp'
       : 'sms';
-  const [otpSaving, setOtpSaving] = useState(false);
   const handlePickOtpChannel = async (channel: 'sms' | 'whatsapp') => {
     if (channel === otpChannelCurrent || otpSaving) return;
     setOtpSaving(true);
@@ -100,9 +113,30 @@ export default function AdminScreen() {
     }
   };
 
-  const handleSaveConfig = async (key: AppConfigKey) => {
+  const handleSaveConfig = (key: AppConfigKey) => {
     const draft = drafts[key];
     if (draft === undefined) return;
+    const problem = configValueProblem(key, draft.trim());
+    if (problem) {
+      showToast({ message: problem, tone: 'error' });
+      return;
+    }
+    if (key !== 'admin_emails') {
+      void saveConfig(key, draft);
+      return;
+    }
+    showConfirm({
+      title: 'Alterar administradores?',
+      message:
+        'Quem estiver na lista passa a poder mudar toda a app. Retirar um email não retira o acesso a quem já é admin.',
+      confirmLabel: 'Guardar',
+      cancelLabel: 'Cancelar',
+      destructive: true,
+      onConfirm: () => saveConfig(key, draft),
+    });
+  };
+
+  const saveConfig = async (key: AppConfigKey, draft: string) => {
     setSavingKey(key);
     try {
       await setAppConfigValue(key, draft.trim() || null);
@@ -155,6 +189,45 @@ export default function AdminScreen() {
     }
   };
 
+  const renderField = (f: (typeof CONFIG_FIELDS)[number]) => {
+    const stored = config[f.key] ?? '';
+    const draft = drafts[f.key];
+    const value = draft ?? stored;
+    const dirty = draft !== undefined && draft !== stored;
+    return (
+      <View key={f.key} style={styles.configRow}>
+        <Text style={styles.configLabel}>{f.label}</Text>
+        <View style={styles.configInputRow}>
+          <TextInput
+            value={value}
+            onChangeText={(v) => setDrafts((d) => ({ ...d, [f.key]: v }))}
+            placeholder={f.placeholder}
+            placeholderTextColor={COLORS.text3}
+            autoCapitalize="none"
+            style={[styles.configInput, dirty && styles.configInputDirty]}
+          />
+          <Pressable
+            onPress={() => handleSaveConfig(f.key)}
+            disabled={!dirty || savingKey === f.key}
+            accessibilityRole="button"
+            accessibilityLabel={`Guardar ${f.label}`}
+            style={({ pressed }) => [
+              styles.configSave,
+              (!dirty || savingKey === f.key) && styles.btnDisabled,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons
+              name={savingKey === f.key ? 'sync' : 'checkmark'}
+              size={14}
+              color={COLORS.white}
+            />
+          </Pressable>
+        </View>
+      </View>
+    );
+  };
+
   const isRefreshing = bannersLoading || configLoading;
 
   return (
@@ -176,8 +249,23 @@ export default function AdminScreen() {
             <Ionicons name="shield-checkmark" size={24} color={COLORS.amber} />
           </View>
           <Text style={styles.heroTitle}>Painel Admin</Text>
-          <Text style={styles.heroBody}>Gestão de banners e configuração da app.</Text>
+          <Text style={styles.heroBody}>Textos, banners, links e contactos da app.</Text>
         </View>
+
+        {/* Textos */}
+        <Pressable
+          onPress={() => navigation.navigate('AdminContent')}
+          accessibilityRole="button"
+          accessibilityLabel="Textos da app e páginas legais"
+          style={({ pressed }) => [styles.bannerRow, pressed && styles.pressed]}
+        >
+          <Ionicons name="text" size={20} color={COLORS.navy} />
+          <View style={styles.flex}>
+            <Text style={styles.bannerTitle}>Textos da app e páginas legais</Text>
+            <Text style={styles.bannerMeta}>Muda qualquer texto sem lançar uma versão nova.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color={COLORS.text3} />
+        </Pressable>
 
         {/* Banners */}
         <View style={styles.section}>
@@ -329,51 +417,21 @@ export default function AdminScreen() {
 
         {/* App Config */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Configuração da app</Text>
+          <Text style={styles.sectionTitle}>Links e contactos</Text>
           <Text style={styles.sectionHint}>
-            Estes valores aparecem em "Sobre" e em links de Termos / Privacidade.
-            "Admins" controla quem entra automaticamente no painel — separa emails por vírgula.
+            Links e contactos que aparecem em "Sobre", nos Termos e nos convites.
           </Text>
           <View style={styles.configCard}>
-            {CONFIG_FIELDS.map((f) => {
-              const stored = config[f.key] ?? '';
-              const draft = drafts[f.key];
-              const value = draft ?? stored;
-              const dirty = draft !== undefined && draft !== stored;
-              return (
-                <View key={f.key} style={styles.configRow}>
-                  <Text style={styles.configLabel}>{f.label}</Text>
-                  <View style={styles.configInputRow}>
-                    <TextInput
-                      value={value}
-                      onChangeText={(v) => setDrafts((d) => ({ ...d, [f.key]: v }))}
-                      placeholder={f.placeholder}
-                      placeholderTextColor={COLORS.text3}
-                      autoCapitalize="none"
-                      style={[styles.configInput, dirty && styles.configInputDirty]}
-                    />
-                    <Pressable
-                      onPress={() => handleSaveConfig(f.key)}
-                      disabled={!dirty || savingKey === f.key}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Guardar ${f.label}`}
-                      style={({ pressed }) => [
-                        styles.configSave,
-                        (!dirty || savingKey === f.key) && styles.btnDisabled,
-                        pressed && styles.pressed,
-                      ]}
-                    >
-                      <Ionicons
-                        name={savingKey === f.key ? 'sync' : 'checkmark'}
-                        size={14}
-                        color={COLORS.white}
-                      />
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })}
+            {CONFIG_FIELDS.map(renderField)}
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Administradores</Text>
+          <Text style={styles.sectionHint}>
+            Quem entrar com um destes emails passa a admin. Só os admins vêem esta lista.
+          </Text>
+          <View style={styles.configCard}>{ADMIN_FIELDS.map(renderField)}</View>
         </View>
       </ScrollView>
 
@@ -473,6 +531,7 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   emptyText: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 13 },
+  flex: { flex: 1 },
   hero: {
     backgroundColor: COLORS.navy,
     borderRadius: 20,

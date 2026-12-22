@@ -36,12 +36,7 @@ const TABS: { value: Tab; labelKey: string }[] = [
   { value: 'search', labelKey: 'add_tab_phone' },
 ];
 
-const GROUPS: { value: ContactGroup; label: string }[] = [
-  { value: 'family', label: 'Família' },
-  { value: 'friend', label: 'Amigo' },
-  { value: 'colleague', label: 'Colega' },
-  { value: 'neighbour', label: 'Vizinho' },
-];
+const GROUPS: ContactGroup[] = ['family', 'friend', 'colleague', 'neighbour'];
 
 interface AgendaContact {
   id: string;
@@ -62,6 +57,7 @@ interface Props {
 }
 
 export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
+  const { t } = useT('ride');
   const { user } = useAuthStore();
   const market = useMarket();
   const showToast = useUiHostStore((s) => s.showToast);
@@ -78,14 +74,13 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
   const [searchResult, setSearchResult] = useState<PhoneMatch | null>(null);
   const [searchLoading, setSearchLoading] = useState(false);
 
-  const { t } = useT('ride');
   const invite = useInviteCode();
 
   // A BD só mostra perfis de contactos mútuos: quem encontramos já está na rede.
   const notifyAlreadyInNetwork = useCallback(
     (contactName: string) =>
-      showToast({ message: `${contactName} já está na rede.`, tone: 'info' }),
-    [showToast],
+      showToast({ message: t('screens:add_contact.already', { name: contactName }), tone: 'info' }),
+    [showToast, t],
   );
 
   /**
@@ -99,7 +94,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
       const rawPhone = input.phone.trim();
       const name = input.name.trim();
       if (!rawPhone) {
-        showToast({ message: 'Telefone obrigatório.', tone: 'error' });
+        showToast({ message: t('screens:add_contact.phone_required'), tone: 'error' });
         return;
       }
       // Canonicaliza para E.164 (+CC…) — o trigger SQL `normalize_phone` só strip
@@ -116,16 +111,16 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
       const { error } = await supabase.from('contacts').insert(insertPayload as never);
       if (error) {
         if (error.code === '23505') {
-          showToast({ message: `${name || phone} já está na rede.`, tone: 'info' });
+          showToast({ message: t('screens:add_contact.already', { name: name || phone }), tone: 'info' });
           return;
         }
         showToast({ message: error.message, tone: 'error' });
         return;
       }
-      showToast({ message: `${name || phone} adicionado.`, tone: 'success' });
+      showToast({ message: t('screens:add_contact.added', { name: name || phone }), tone: 'success' });
       onAdded();
     },
-    [user, group, onAdded, showToast],
+    [user, group, market.phonePrefix, onAdded, showToast, t],
   );
 
   // Carrega a agenda quando o tab é aberto pela primeira vez.
@@ -139,7 +134,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
         // eslint-disable-next-line @typescript-eslint/no-var-requires
         const Contacts = require('expo-contacts');
         const { status } = await Contacts.requestPermissionsAsync();
-        if (status !== 'granted') throw new Error('Sem permissão para aceder à agenda.');
+        if (status !== 'granted') throw new Error(t('screens:add_contact.no_permission'));
         const { data } = await Contacts.getContactsAsync({
           fields: [Contacts.Fields.PhoneNumbers],
           pageSize: 500,
@@ -168,7 +163,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
           }
         }
       } catch (e) {
-        setAgendaError(e instanceof Error ? e.message : 'Falha ao carregar agenda.');
+        setAgendaError(e instanceof Error ? e.message : t('screens:add_contact.agenda_failed'));
       } finally {
         if (!cancelled) setAgendaLoading(false);
       }
@@ -176,7 +171,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [visible, tab, agendaContacts]);
+  }, [visible, tab, agendaContacts, t]);
 
   const handleAgendaPick = useCallback(
     async (c: AgendaContact) => {
@@ -189,7 +184,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
           .eq('phone', registeredPhone)
           .maybeSingle();
         if (error || !u) {
-          showToast({ message: 'Não foi possível encontrar o utilizador.', tone: 'error' });
+          showToast({ message: t('screens:add_contact.user_not_found'), tone: 'error' });
           return;
         }
         notifyAlreadyInNetwork(u.name);
@@ -199,12 +194,12 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
       // primeiro número da agenda. Auto-link quando se registar.
       const fallback = c.phones[0];
       if (!fallback) {
-        showToast({ message: `${c.name} não tem número guardado.`, tone: 'error' });
+        showToast({ message: t('screens:add_contact.no_number', { name: c.name }), tone: 'error' });
         return;
       }
       await addPhantomRow({ name: c.name, phone: fallback });
     },
-    [registeredSet, notifyAlreadyInNetwork, addPhantomRow, showToast],
+    [registeredSet, notifyAlreadyInNetwork, addPhantomRow, showToast, t],
   );
 
   const [phantomMode, setPhantomMode] = useState<{ phone: string } | null>(null);
@@ -214,7 +209,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
     const phone = searchQuery.trim();
     if (!/^\+\d{8,15}$/.test(phone)) {
       showToast({
-        message: 'Número em formato internacional, ex.: +244912345678.',
+        message: t('screens:add_contact.phone_format'),
         tone: 'info',
       });
       return;
@@ -238,13 +233,13 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
       setSearchResult({ id: data.id, name: data.name, phone: data.phone });
     } catch (e) {
       showToast({
-        message: e instanceof Error ? e.message : 'Erro a pesquisar.',
+        message: e instanceof Error ? e.message : t('screens:add_contact.search_failed'),
         tone: 'error',
       });
     } finally {
       setSearchLoading(false);
     }
-  }, [searchQuery, showToast]);
+  }, [searchQuery, showToast, t]);
 
   const inviteMessage = invite.buildMessage();
   const handleShareInvite = async () => {
@@ -264,7 +259,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
       >
         <View style={styles.sheet}>
           <View style={styles.handle} />
-          <Text style={styles.title}>Adicionar contacto</Text>
+          <Text style={styles.title}>{t('screens:add_contact.title')}</Text>
 
           <View style={styles.tabs}>
             {TABS.map(({ value, labelKey }) => (
@@ -282,27 +277,27 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
 
           {tab !== 'invite' && (
             <View style={styles.groupRow}>
-              <Text style={styles.groupRowLabel}>Grupo</Text>
+              <Text style={styles.groupRowLabel}>{t('screens:add_contact.group')}</Text>
               <View style={styles.groupChips}>
                 {GROUPS.map((g) => (
                   <Pressable
-                    key={g.value}
-                    onPress={() => setGroup(g.value)}
+                    key={g}
+                    onPress={() => setGroup(g)}
                     style={[
                       styles.groupChip,
                       {
                         backgroundColor:
-                          group === g.value ? RELATION_COLORS[g.value].fg : RELATION_COLORS[g.value].bg,
+                          group === g ? RELATION_COLORS[g].fg : RELATION_COLORS[g].bg,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.groupChipText,
-                        { color: group === g.value ? COLORS.white : RELATION_COLORS[g.value].fg },
+                        { color: group === g ? COLORS.white : RELATION_COLORS[g].fg },
                       ]}
                     >
-                      {g.label}
+                      {t(`rel_${g}`)}
                     </Text>
                   </Pressable>
                 ))}
@@ -338,11 +333,11 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
                         </View>
                         {onApp ? (
                           <View style={styles.onAppBadge}>
-                            <Text style={styles.onAppBadgeText}>Já usa RideFriend</Text>
+                            <Text style={styles.onAppBadgeText}>{t('screens:add_contact.on_app')}</Text>
                           </View>
                         ) : (
                           <View style={styles.phantomBadge}>
-                            <Text style={styles.phantomBadgeText}>Adicionar</Text>
+                            <Text style={styles.phantomBadgeText}>{t('screens:add_contact.add')}</Text>
                           </View>
                         )}
                       </Pressable>
@@ -350,7 +345,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
                   }}
                   ListEmptyComponent={
                     <Text style={styles.error}>
-                      Sem contactos na agenda (ou pacote `expo-contacts` em falta).
+                      {t('screens:add_contact.agenda_empty')}
                     </Text>
                   }
                 />
@@ -397,7 +392,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
                   searchLoading && styles.disabled,
                 ]}
               >
-                <Text style={styles.primaryBtnText}>{searchLoading ? 'A procurar…' : 'Pesquisar'}</Text>
+                <Text style={styles.primaryBtnText}>{searchLoading ? t('screens:add_contact.searching') : t('screens:add_contact.search')}</Text>
               </Pressable>
               {searchResult ? (
                 <View style={styles.searchResult}>
@@ -409,21 +404,19 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
                     onPress={() => notifyAlreadyInNetwork(searchResult.name)}
                     style={({ pressed }) => [styles.primaryBtnInline, pressed && styles.pressed]}
                   >
-                    <Text style={styles.primaryBtnText}>Adicionar</Text>
+                    <Text style={styles.primaryBtnText}>{t('screens:add_contact.add')}</Text>
                   </Pressable>
                 </View>
               ) : null}
 
               {phantomMode ? (
                 <View style={styles.phantomCard}>
-                  <Text style={styles.phantomTitle}>Sem conta com esse número</Text>
+                  <Text style={styles.phantomTitle}>{t('screens:add_contact.no_account_title')}</Text>
                   <Text style={styles.phantomBody}>
-                    Podes guardá-lo na tua rede mesmo assim. Quando essa pessoa se registar com{' '}
-                    <Text style={styles.phantomPhoneInline}>{phantomMode.phone}</Text>, ligamos
-                    automaticamente o contacto.
+                    {t('screens:add_contact.no_account_body', { phone: phantomMode.phone })}
                   </Text>
                   <TextInput
-                    placeholder="Nome (opcional)"
+                    placeholder={t('screens:add_contact.name_optional')}
                     placeholderTextColor={COLORS.text3}
                     value={phantomName}
                     onChangeText={setPhantomName}
@@ -439,7 +432,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
                     }}
                     style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
                   >
-                    <Text style={styles.primaryBtnText}>Adicionar como contacto novo</Text>
+                    <Text style={styles.primaryBtnText}>{t('screens:add_contact.add_new')}</Text>
                   </Pressable>
                 </View>
               ) : null}
@@ -447,7 +440,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
           )}
 
           <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Text style={styles.closeBtnText}>Fechar</Text>
+            <Text style={styles.closeBtnText}>{t('common:close')}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -512,7 +505,6 @@ const styles = StyleSheet.create({
     padding: 14,
   },
 
-  phantomPhoneInline: { color: COLORS.text, fontFamily: FONTS.bodySemi },
   phantomTitle: { color: COLORS.text, fontFamily: FONTS.soraBold, fontSize: 13 },
   pressed: { opacity: 0.85 },
   primaryBtn: { alignItems: 'center', backgroundColor: COLORS.navy, borderRadius: 14, paddingVertical: 13 },

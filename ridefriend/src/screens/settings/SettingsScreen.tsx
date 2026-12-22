@@ -16,6 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { MMKV } from 'react-native-mmkv';
+import { publicLink } from '@config/publicLinks';
 import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
@@ -172,12 +173,11 @@ export default function SettingsScreen() {
   }, [user, session, showConfirm, showToast, t]);
 
   const handleExport = useCallback(() => {
-    showToast({
-      message: t('settings.export_done'),
-      tone: 'info',
-      durationMs: 4500,
-    });
-  }, [showToast, t]);
+    // Pedido por email: é o canal descrito na Política de Privacidade.
+    const email = appConfig.privacy_email || appConfig.support_email;
+    const subject = encodeURIComponent(t('settings.export_subject'));
+    openExternal(email ? `mailto:${email}?subject=${subject}` : null, t('settings.support_email'));
+  }, [appConfig.privacy_email, appConfig.support_email, openExternal, t]);
 
   const appVersion =
     Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? '0.0.0';
@@ -290,7 +290,12 @@ export default function SettingsScreen() {
           <NavRow
             icon="globe-outline"
             label={t('settings.website')}
-            onPress={() => openExternal(appConfig.website_url, t('settings.website'))}
+            onPress={() => openExternal(publicLink(appConfig, 'website_url'), t('settings.website'))}
+          />
+          <NavRow
+            icon="help-circle-outline"
+            label={t('settings.support')}
+            onPress={() => openExternal(publicLink(appConfig, 'support_url'), t('settings.support'))}
           />
           <NavRow
             icon="mail-outline"
@@ -305,12 +310,14 @@ export default function SettingsScreen() {
           <NavRow
             icon="document-text-outline"
             label={t('settings.terms')}
-            onPress={() => openExternal(appConfig.terms_url, t('settings.terms'))}
+            onPress={() => openExternal(publicLink(appConfig, 'terms_url'), t('settings.terms'))}
           />
           <NavRow
             icon="lock-closed-outline"
             label={t('settings.privacy_policy')}
-            onPress={() => openExternal(appConfig.privacy_url, t('settings.privacy_policy'))}
+            onPress={() =>
+              openExternal(publicLink(appConfig, 'privacy_url'), t('settings.privacy_policy'))
+            }
           />
         </Section>
       </ScrollView>

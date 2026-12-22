@@ -17,6 +17,7 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useMarket } from '@hooks/useMarket';
 import { useAppConfig } from '@hooks/useAppConfig';
+import { publicLink } from '@config/publicLinks';
 import { createUserProfile } from '@services/auth.service';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
@@ -149,8 +150,8 @@ export default function OnboardingScreen() {
               neighborhood={neighborhood}
               role={role}
               termsAccepted={termsAccepted}
-              termsUrl={appConfig.terms_url ?? null}
-              privacyUrl={appConfig.privacy_url ?? null}
+              termsUrl={publicLink(appConfig, 'terms_url')}
+              privacyUrl={publicLink(appConfig, 'privacy_url')}
               loading={loading}
               onNameChange={setName}
               onEmailChange={setEmail}

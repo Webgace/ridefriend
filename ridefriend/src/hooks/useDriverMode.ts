@@ -146,6 +146,7 @@ export function useDriverMode() {
     };
 
     async function loadPendingRequest(row: RideRow) {
+      if (!row.passenger_id) return;
       const { data: passenger } = await supabase
         .from('users')
         .select('id, name, phone')

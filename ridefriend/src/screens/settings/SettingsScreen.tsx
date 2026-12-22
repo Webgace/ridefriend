@@ -20,7 +20,7 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useAppConfig } from '@hooks/useAppConfig';
-import { supabase } from '@services/supabase';
+import { deleteAccount } from '@services/account.service';
 import {
   loadLocationVisibility,
   saveLocationVisibility,
@@ -64,7 +64,7 @@ function loadJson<T>(key: string, fallback: T): T {
 
 export default function SettingsScreen() {
   const navigation = useNavigation<any>();
-  const { user, logout } = useAuthStore();
+  const { user, session } = useAuthStore();
   const showConfirm = useUiHostStore((s) => s.showConfirm);
   const showToast = useUiHostStore((s) => s.showToast);
   const { config: appConfig } = useAppConfig();
@@ -144,24 +144,30 @@ export default function SettingsScreen() {
   const handleDeleteAccount = useCallback(() => {
     showConfirm({
       title: 'Eliminar conta?',
-      message: 'Esta acção é irreversível. Os teus dados serão removidos.',
+      message:
+        'Esta acção é irreversível. O perfil, os contactos, a localização e as avaliações são apagados já. As boleias ficam no histórico da outra pessoa sem o teu nome.' +
+        (session?.user?.app_metadata?.provider === 'apple'
+          ? '\n\nDepois, para retirar também o acesso na Apple: Definições do iPhone > o teu nome > Iniciar sessão com a Apple > RideFriend.'
+          : ''),
       confirmLabel: 'Eliminar',
       cancelLabel: 'Cancelar',
       destructive: true,
       onConfirm: async () => {
         if (!user) return;
         try {
-          const { error } = await supabase.from('users').delete().eq('id', user.id);
-          if (error) throw error;
-          await logout();
+          await deleteAccount();
           showToast({ message: 'Conta eliminada.', tone: 'success' });
         } catch (e) {
-          const message = e instanceof Error ? e.message : 'Falha ao eliminar conta.';
-          showToast({ message, tone: 'error' });
+          console.error('deleteAccount error:', e);
+          showToast({
+            message: 'A conta não foi eliminada. Verifica a ligação e tenta novamente.',
+            tone: 'error',
+            durationMs: 4500,
+          });
         }
       },
     });
-  }, [user, showConfirm, showToast, logout]);
+  }, [user, session, showConfirm, showToast]);
 
   const handleExport = useCallback(() => {
     showToast({

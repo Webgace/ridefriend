@@ -125,8 +125,8 @@ export type Database = {
       rides: {
         Row: {
           id: string;
-          driver_id: string;
-          passenger_id: string;
+          driver_id: string | null;
+          passenger_id: string | null;
           status: RideStatusDb;
           origin_lat: number;
           origin_lng: number;
@@ -317,6 +317,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      delete_my_account: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
       list_contact_requests: {
         Args: Record<string, never>;
         Returns: Array<{

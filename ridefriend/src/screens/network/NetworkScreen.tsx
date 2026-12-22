@@ -62,7 +62,9 @@ export default function NetworkScreen() {
     async (c: ContactRow) => {
       if (c.hasAccount) {
         showToast({
-          message: `${c.name} já está no RideFriend.`,
+          message: c.isPending
+            ? `${c.name} ainda tem de te adicionar.`
+            : `${c.name} já está no RideFriend.`,
           tone: 'info',
         });
         return;
@@ -172,7 +174,10 @@ export default function NetworkScreen() {
                   <ContactRowView
                     key={c.id}
                     contact={c}
-                    onCallPress={() => setActionsTarget(c)}
+                    onCallPress={() => {
+                      if (c.phone) setActionsTarget(c);
+                      else showToast({ message: 'Sem número de telefone.', tone: 'info' });
+                    }}
                     onInvitePress={() => handleInvite(c)}
                     onMorePress={() => setEditTarget(c)}
                   />
@@ -235,7 +240,9 @@ interface RowProps {
 
 function ContactRowView({ contact, onCallPress, onInvitePress, onMorePress }: RowProps) {
   const hasAccount = contact.hasAccount;
-  const statusLine = hasAccount
+  const statusLine = contact.isPending
+    ? 'À espera que te adicione'
+    : hasAccount
     ? contact.status === 'offline'
       ? 'Sem partilha agora'
       : `Disponível${contact.distanceKm !== null ? ` · ${contact.distanceKm.toFixed(1)} km` : ''}`

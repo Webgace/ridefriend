@@ -23,6 +23,7 @@ export type Database = {
           ride_count: number;
           expo_push_token: string | null;
           market_code: string;
+          location_visibility: 'all' | 'family' | 'none';
           created_at: string;
           updated_at: string;
         };
@@ -40,6 +41,7 @@ export type Database = {
           ride_count?: number;
           expo_push_token?: string | null;
           market_code?: string;
+          location_visibility?: 'all' | 'family' | 'none';
         };
         Update: {
           phone?: string;
@@ -54,6 +56,7 @@ export type Database = {
           ride_count?: number;
           expo_push_token?: string | null;
           market_code?: string;
+          location_visibility?: 'all' | 'family' | 'none';
         };
       };
 

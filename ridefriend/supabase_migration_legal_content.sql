@@ -1,9 +1,9 @@
 -- ============================================================
--- Migração: textos de privacidade, termos e apoio + links públicos
+-- Migração: textos de privacidade, termos e apoio + contactos e links públicos
 -- ============================================================
 -- GERADO por scripts/build-legal.mjs a partir de legal/*.md. Não editar à mão.
 -- Correr DEPOIS de supabase_migration_app_content.sql. Idempotente:
--- nunca substitui um texto ou link que o admin já tenha guardado.
+-- nunca substitui um texto, contacto ou link que o admin já tenha guardado.
 
 BEGIN;
 
@@ -457,6 +457,8 @@ Follow the steps in [Delete account](../eliminar-conta/).
 ON CONFLICT (key, locale) DO NOTHING;
 
 INSERT INTO public.app_config (key, value) VALUES
+  ('support_email',      'support@konvida.net'),
+  ('privacy_email',      'support@konvida.net'),
   ('website_url',        'https://webgace.github.io/ridefriend/'),
   ('privacy_url',        'https://webgace.github.io/ridefriend/privacidade/'),
   ('terms_url',          'https://webgace.github.io/ridefriend/termos/'),
@@ -467,5 +469,3 @@ ON CONFLICT (key) DO UPDATE
   WHERE public.app_config.value IS NULL OR btrim(public.app_config.value) = '';
 
 COMMIT;
-
--- Falta preencher na área de administração: support_email e privacy_email.

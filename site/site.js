@@ -1,6 +1,6 @@
 // Ficheiro: site/site.js | Função: língua (PT/EN) e conteúdo editado pelo admin nas páginas públicas
 // Cada página já traz o texto no HTML. Se o Supabase não responder, fica esse texto.
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js';
+import { DEFAULT_CONTACTS, SUPABASE_ANON_KEY, SUPABASE_URL } from './config.js';
 import { isEmail, renderMarkdown } from './markdown.js';
 
 const LANGS = ['pt', 'en'];
@@ -93,6 +93,8 @@ const [configRows, textRows] = await Promise.all([
   readOrEmpty('app_config?select=key,value&key=in.(support_email,privacy_email)'),
   key ? readOrEmpty(`app_content?select=locale,value,updated_at&key=eq.${key}`) : [],
 ]);
-const config = Object.fromEntries(configRows.map((r) => [r.key, r.value]));
+const saved = configRows.filter((r) => isEmail(r.value)).map((r) => [r.key, r.value]);
+// Um email de apoio definido pelo admin também substitui o de privacidade por defeito.
+const config = saved.length ? Object.fromEntries(saved) : DEFAULT_CONTACTS;
 applyTexts(textRows, config);
 applyConfig(config);

@@ -5,6 +5,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_CONTACTS } from '../site/config.js';
 import { escapeHtml, renderMarkdown } from '../site/markdown.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -48,7 +49,7 @@ function article(lang, title, markdown) {
 <h1>${title}</h1>
 <p class="date">${label}: <time datetime="${DATE.iso}">${DATE[lang]}</time></p>
 <div data-body>
-${renderMarkdown(markdown, {}, lang)}
+${renderMarkdown(markdown, DEFAULT_CONTACTS, lang)}
 </div>
 <template>${escapeHtml(markdown)}</template>
 </article>`;
@@ -94,11 +95,11 @@ files.set(
 files.set(
   'ridefriend/supabase_migration_legal_content.sql',
   `-- ============================================================
--- Migração: textos de privacidade, termos e apoio + links públicos
+-- Migração: textos de privacidade, termos e apoio + contactos e links públicos
 -- ============================================================
 -- GERADO por scripts/build-legal.mjs a partir de legal/*.md. Não editar à mão.
 -- Correr DEPOIS de supabase_migration_app_content.sql. Idempotente:
--- nunca substitui um texto ou link que o admin já tenha guardado.
+-- nunca substitui um texto, contacto ou link que o admin já tenha guardado.
 
 BEGIN;
 
@@ -107,6 +108,8 @@ ${rows.join(',\n')}
 ON CONFLICT (key, locale) DO NOTHING;
 
 INSERT INTO public.app_config (key, value) VALUES
+  ('support_email',      '${DEFAULT_CONTACTS.support_email}'),
+  ('privacy_email',      '${DEFAULT_CONTACTS.privacy_email}'),
   ('website_url',        '${SITE_URL}'),
   ('privacy_url',        '${SITE_URL}privacidade/'),
   ('terms_url',          '${SITE_URL}termos/'),
@@ -117,8 +120,6 @@ ON CONFLICT (key) DO UPDATE
   WHERE public.app_config.value IS NULL OR btrim(public.app_config.value) = '';
 
 COMMIT;
-
--- Falta preencher na área de administração: support_email e privacy_email.
 `,
 );
 

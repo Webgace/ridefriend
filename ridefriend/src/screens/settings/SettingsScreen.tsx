@@ -20,6 +20,7 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useAppConfig } from '@hooks/useAppConfig';
+import { publicLink } from '@config/publicLinks';
 import { supabase } from '@services/supabase';
 import {
   loadLocationVisibility,
@@ -164,12 +165,11 @@ export default function SettingsScreen() {
   }, [user, showConfirm, showToast, logout]);
 
   const handleExport = useCallback(() => {
-    showToast({
-      message: 'Pedido registado — recebes os dados por email em até 7 dias.',
-      tone: 'info',
-      durationMs: 4500,
-    });
-  }, [showToast]);
+    // Pedido por email: é o canal descrito na Política de Privacidade.
+    const email = appConfig.privacy_email || appConfig.support_email;
+    const subject = encodeURIComponent('Pedido dos meus dados');
+    openExternal(email ? `mailto:${email}?subject=${subject}` : null, 'Email de privacidade');
+  }, [appConfig.privacy_email, appConfig.support_email, openExternal]);
 
   const appVersion =
     Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? '0.0.0';
@@ -282,7 +282,12 @@ export default function SettingsScreen() {
           <NavRow
             icon="globe-outline"
             label="Website"
-            onPress={() => openExternal(appConfig.website_url, 'Website')}
+            onPress={() => openExternal(publicLink(appConfig, 'website_url'), 'Website')}
+          />
+          <NavRow
+            icon="help-circle-outline"
+            label="Ajuda e apoio"
+            onPress={() => openExternal(publicLink(appConfig, 'support_url'), 'Apoio')}
           />
           <NavRow
             icon="mail-outline"
@@ -297,12 +302,12 @@ export default function SettingsScreen() {
           <NavRow
             icon="document-text-outline"
             label="Termos de uso"
-            onPress={() => openExternal(appConfig.terms_url, 'Termos')}
+            onPress={() => openExternal(publicLink(appConfig, 'terms_url'), 'Termos')}
           />
           <NavRow
             icon="lock-closed-outline"
             label="Política de privacidade"
-            onPress={() => openExternal(appConfig.privacy_url, 'Política de privacidade')}
+            onPress={() => openExternal(publicLink(appConfig, 'privacy_url'), 'Política de privacidade')}
           />
         </Section>
       </ScrollView>

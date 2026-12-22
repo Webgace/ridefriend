@@ -1,5 +1,5 @@
 // Ficheiro: src/components/admin/ContentEditSheet.tsx | Função: editar um texto da app ou uma página legal
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -21,13 +21,13 @@ export interface EditTarget {
   title: string;
   /** Texto que vem com a app; null nas páginas legais. */
   original: string | null;
-  /** Texto actual; null enquanto carrega. */
+  /** Texto actual; null enquanto carrega (montar de novo quando chegar, com outra `key`). */
   value: string | null;
   isEdited: boolean;
 }
 
 interface Props {
-  target: EditTarget | null;
+  target: EditTarget;
   localeLabel: string;
   saving: boolean;
   onClose: () => void;
@@ -36,15 +36,7 @@ interface Props {
 }
 
 export default function ContentEditSheet({ target, localeLabel, saving, onClose, onSave }: Props) {
-  const [draft, setDraft] = useState('');
-  const loadedValue = target?.value ?? null;
-  const targetKey = target?.key;
-
-  useEffect(() => {
-    setDraft(loadedValue ?? '');
-  }, [targetKey, loadedValue]);
-
-  if (!target) return null;
+  const [draft, setDraft] = useState(target.value ?? '');
 
   const isPage = target.original === null;
   const loading = target.value === null;

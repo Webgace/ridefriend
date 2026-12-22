@@ -265,13 +265,16 @@ export default function AdminContentScreen() {
         />
       )}
 
-      <ContentEditSheet
-        target={target}
-        localeLabel={LOCALES.find((l) => l.value === locale)?.label ?? ''}
-        saving={saving}
-        onClose={closeSheet}
-        onSave={(value) => void handleSave(value)}
-      />
+      {target ? (
+        <ContentEditSheet
+          key={`${target.key}:${target.value === null ? 'loading' : 'ready'}`}
+          target={target}
+          localeLabel={LOCALES.find((l) => l.value === locale)?.label ?? ''}
+          saving={saving}
+          onClose={closeSheet}
+          onSave={(value) => void handleSave(value)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

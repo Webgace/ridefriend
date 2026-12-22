@@ -21,7 +21,7 @@ import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useAppConfig } from '@hooks/useAppConfig';
-import { supabase } from '@services/supabase';
+import { deleteAccount } from '@services/account.service';
 import {
   loadLocationVisibility,
   saveLocationVisibility,
@@ -66,7 +66,7 @@ function loadJson<T>(key: string, fallback: T): T {
 export default function SettingsScreen() {
   const { t } = useT('screens');
   const navigation = useNavigation<any>();
-  const { user, logout } = useAuthStore();
+  const { user, session } = useAuthStore();
   const showConfirm = useUiHostStore((s) => s.showConfirm);
   const showToast = useUiHostStore((s) => s.showToast);
   const { config: appConfig } = useAppConfig();
@@ -146,24 +146,30 @@ export default function SettingsScreen() {
   const handleDeleteAccount = useCallback(() => {
     showConfirm({
       title: t('settings.delete_title'),
-      message: t('settings.delete_body'),
+      message:
+        t('settings.delete_body') +
+        (session?.user?.app_metadata?.provider === 'apple'
+          ? `\n\n${t('settings.delete_apple')}`
+          : ''),
       confirmLabel: t('settings.delete_confirm'),
       cancelLabel: t('common:cancel'),
       destructive: true,
       onConfirm: async () => {
         if (!user) return;
         try {
-          const { error } = await supabase.from('users').delete().eq('id', user.id);
-          if (error) throw error;
-          await logout();
+          await deleteAccount();
           showToast({ message: t('settings.deleted'), tone: 'success' });
         } catch (e) {
-          const message = e instanceof Error ? e.message : t('settings.delete_failed');
-          showToast({ message, tone: 'error' });
+          console.error('deleteAccount error:', e);
+          showToast({
+            message: t('settings.delete_failed'),
+            tone: 'error',
+            durationMs: 4500,
+          });
         }
       },
     });
-  }, [user, showConfirm, showToast, logout, t]);
+  }, [user, session, showConfirm, showToast, t]);
 
   const handleExport = useCallback(() => {
     showToast({

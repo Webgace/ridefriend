@@ -15,6 +15,18 @@ BEGIN;
 -- ─── 1. UTILIZADORES ─────────────────────────────────────────────────────────
 -- IDs fixos para podermos referir-nos a eles em contactos/rides/ratings abaixo.
 
+-- users.id depende de auth.users (ver supabase_migration_account_deletion.sql).
+INSERT INTO auth.users (id, email) VALUES
+  ('11111111-0000-0000-0000-000000000001', 'ana.domingos@example.ao'),
+  ('11111111-0000-0000-0000-000000000002', 'carlos.mateus@example.ao'),
+  ('11111111-0000-0000-0000-000000000003', 'beatriz.sousa@example.ao'),
+  ('22222222-0000-0000-0000-000000000001', 'joao.pedro@example.ao'),
+  ('22222222-0000-0000-0000-000000000002', 'mariana.t@example.ao'),
+  ('33333333-0000-0000-0000-000000000001', 'domingos.s@example.ao'),
+  ('33333333-0000-0000-0000-000000000002', 'esperanca.lopes@example.ao'),
+  ('44444444-0000-0000-0000-000000000001', 'pedro.cassinda@example.ao')
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO public.users (id, phone, name, email, home_area, is_driver, rating_avg, ride_count, market_code, created_at)
 VALUES
   -- Ingombota (centro): 3 utilizadores

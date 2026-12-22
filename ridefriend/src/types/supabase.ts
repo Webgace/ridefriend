@@ -270,6 +270,24 @@ export type Database = {
         };
       };
 
+      app_content: {
+        Row: {
+          key: string;
+          locale: string;
+          value: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          key: string;
+          locale: string;
+          value: string;
+        };
+        Update: {
+          value?: string;
+        };
+      };
+
       banners: {
         Row: {
           id: string;

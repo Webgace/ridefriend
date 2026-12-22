@@ -10,6 +10,10 @@ export type AppConfigKey =
   | 'privacy_email'
   | 'privacy_url'
   | 'terms_url'
+  | 'support_url'
+  | 'delete_account_url'
+  // Página de instalação enviada nos convites; vazio = Play Store.
+  | 'app_download_url'
   // Canal usado pelo Supabase Auth → Twilio Verify para entregar o OTP. Aceita
   // 'sms' ou 'whatsapp' (case-insensitive). O dashboard precisa de ter o canal
   // correspondente activo + número WhatsApp Business aprovado.
@@ -26,6 +30,9 @@ const KNOWN_KEYS: AppConfigKey[] = [
   'privacy_email',
   'privacy_url',
   'terms_url',
+  'support_url',
+  'delete_account_url',
+  'app_download_url',
   'otp_channel',
   'admin_emails',
 ];

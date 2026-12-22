@@ -26,6 +26,7 @@ const STORAGE = new MMKV({ id: 'ridefriend-ui' });
 const KEY_LAST_MODE = 'home.last_mode';
 
 export default function HomeTabScreen() {
+  const { t } = useT('screens');
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
   const showToast = useUiHostStore((s) => s.showToast);
@@ -44,7 +45,7 @@ export default function HomeTabScreen() {
       <AppHeader
         userInitial={user?.name?.[0]}
         userAvatarUrl={user?.avatar ?? null}
-        onBellPress={() => showToast({ message: 'Sem novas notificações.', tone: 'info' })}
+        onBellPress={() => showToast({ message: t('header.no_notifications'), tone: 'info' })}
         onQrPress={() => setInviteOpen(true)}
         onAvatarPress={() => navigation.navigate('Profile')}
       />

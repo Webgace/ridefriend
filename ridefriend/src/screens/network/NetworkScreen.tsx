@@ -31,12 +31,6 @@ import ContactActionsSheet from '@components/network/ContactActionsSheet';
 import { ContactGroup } from '@types/index';
 
 const GROUP_ORDER: ContactGroup[] = ['family', 'friend', 'colleague', 'neighbour'];
-const GROUP_LABEL: Record<ContactGroup, string> = {
-  family: 'FAMÍLIA',
-  friend: 'AMIGOS',
-  colleague: 'COLEGAS',
-  neighbour: 'VIZINHOS',
-};
 
 export default function NetworkScreen() {
   const navigation = useNavigation<any>();
@@ -80,8 +74,8 @@ export default function NetworkScreen() {
       if (c.hasAccount) {
         showToast({
           message: c.isPending
-            ? `${c.name} ainda tem de te adicionar.`
-            : `${c.name} já está no RideFriend.`,
+            ? t('screens:network.invite_pending', { name: c.name })
+            : t('screens:network.already_on_app', { name: c.name }),
           tone: 'info',
         });
         return;
@@ -122,36 +116,36 @@ export default function NetworkScreen() {
       if (!editTarget) return;
       try {
         await updateContact(editTarget.id, patch);
-        showToast({ message: 'Contacto actualizado.', tone: 'success' });
+        showToast({ message: t('screens:network.updated'), tone: 'success' });
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Falha ao actualizar.';
+        const message = e instanceof Error ? e.message : t('screens:network.update_failed');
         showToast({ message, tone: 'error' });
         throw e;
       }
     },
-    [editTarget, updateContact, showToast],
+    [editTarget, updateContact, showToast, t],
   );
 
   const handleRemoveFromEdit = useCallback(() => {
     if (!editTarget) return;
     const c = editTarget;
     showConfirm({
-      title: 'Remover contacto?',
-      message: `${c.name} deixará de ver a tua localização.`,
-      confirmLabel: 'Remover',
-      cancelLabel: 'Cancelar',
+      title: t('screens:network.remove_title'),
+      message: t('screens:network.remove_body', { name: c.name }),
+      confirmLabel: t('screens:network.remove_confirm'),
+      cancelLabel: t('common:cancel'),
       destructive: true,
       onConfirm: async () => {
         try {
           await removeContact(c.id);
-          showToast({ message: 'Contacto removido.', tone: 'success' });
+          showToast({ message: t('screens:network.removed'), tone: 'success' });
         } catch (e) {
-          const message = e instanceof Error ? e.message : 'Falha ao remover.';
+          const message = e instanceof Error ? e.message : t('screens:network.remove_failed');
           showToast({ message, tone: 'error' });
         }
       },
     });
-  }, [editTarget, removeContact, showConfirm, showToast]);
+  }, [editTarget, removeContact, showConfirm, showToast, t]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -174,20 +168,25 @@ export default function NetworkScreen() {
             <Ionicons name="people" size={26} color={COLORS.amber} />
           </View>
           <View style={styles.heroBody}>
-            <Text style={styles.heroTitle}>A Tua Rede</Text>
+            <Text style={styles.heroTitle}>{t('screens:network.title')}</Text>
             <Text style={styles.heroSub}>
-              {contacts.length} {contacts.length === 1 ? 'contacto' : 'contactos'} · {activeCount}{' '}
-              agora {activeCount === 1 ? 'activo' : 'activos'}
+              {t(`screens:network.${contacts.length === 1 ? 'contacts_one' : 'contacts_many'}`, {
+                n: contacts.length,
+              })}
+              {' · '}
+              {t(`screens:network.${activeCount === 1 ? 'active_one' : 'active_many'}`, {
+                n: activeCount,
+              })}
             </Text>
           </View>
           <Pressable
             onPress={() => setAddOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="Adicionar contacto"
+            accessibilityLabel={t('screens:network.add_a11y')}
             style={({ pressed }) => [styles.addBtn, pressed && styles.pressed]}
           >
             <Ionicons name="person-add" size={14} color={COLORS.white} />
-            <Text style={styles.addBtnText}>Adicionar</Text>
+            <Text style={styles.addBtnText}>{t('screens:network.add')}</Text>
           </Pressable>
         </View>
 
@@ -214,7 +213,7 @@ export default function NetworkScreen() {
           if (list.length === 0) return null;
           return (
             <View key={g} style={styles.section}>
-              <Text style={styles.sectionTitle}>{GROUP_LABEL[g]}</Text>
+              <Text style={styles.sectionTitle}>{t(`screens:network.group_${g}`)}</Text>
               <View style={styles.rowList}>
                 {list.map((c) => (
                   <ContactRowView
@@ -222,7 +221,7 @@ export default function NetworkScreen() {
                     contact={c}
                     onCallPress={() => {
                       if (c.phone) setActionsTarget(c);
-                      else showToast({ message: 'Sem número de telefone.', tone: 'info' });
+                      else showToast({ message: t('screens:network.no_phone'), tone: 'info' });
                     }}
                     onInvitePress={() => handleInvite(c)}
                     onMorePress={() => setEditTarget(c)}
@@ -235,8 +234,8 @@ export default function NetworkScreen() {
 
         {contacts.length === 0 && !isLoading ? (
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Ainda não tens contactos.</Text>
-            <Text style={styles.emptyBody}>Toca em "Adicionar" para começar.</Text>
+            <Text style={styles.emptyTitle}>{t('screens:network.empty_title')}</Text>
+            <Text style={styles.emptyBody}>{t('screens:network.empty_body')}</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -286,14 +285,15 @@ interface RowProps {
 }
 
 function ContactRowView({ contact, onCallPress, onInvitePress, onMorePress }: RowProps) {
+  const { t } = useT('screens');
   const hasAccount = contact.hasAccount;
   const statusLine = contact.isPending
-    ? 'À espera que te adicione'
+    ? t('screens:network.status_waiting')
     : hasAccount
     ? contact.status === 'offline'
-      ? 'Sem partilha agora'
-      : `Disponível${contact.distanceKm !== null ? ` · ${contact.distanceKm.toFixed(1)} km` : ''}`
-    : 'Ainda não está na app';
+      ? t('screens:network.status_not_sharing')
+      : `${t('screens:network.status_available')}${contact.distanceKm !== null ? ` · ${contact.distanceKm.toFixed(1)} km` : ''}`
+    : t('screens:network.status_no_app');
 
   return (
     <View style={styles.row}>
@@ -307,11 +307,11 @@ function ContactRowView({ contact, onCallPress, onInvitePress, onMorePress }: Ro
           {hasAccount ? (
             <View style={styles.badgeJoined}>
               <Ionicons name="checkmark-circle" size={11} color="#047857" />
-              <Text style={styles.badgeJoinedText}>No RideFriend</Text>
+              <Text style={styles.badgeJoinedText}>{t('screens:network.badge_joined')}</Text>
             </View>
           ) : (
             <View style={styles.badgePhantom}>
-              <Text style={styles.badgePhantomText}>Sem conta</Text>
+              <Text style={styles.badgePhantomText}>{t('screens:network.badge_no_account')}</Text>
             </View>
           )}
         </View>
@@ -321,15 +321,15 @@ function ContactRowView({ contact, onCallPress, onInvitePress, onMorePress }: Ro
       </View>
 
       <View style={styles.actions}>
-        <ActionButton onPress={onCallPress} accessibilityLabel={`Contactar ${contact.name}`}>
+        <ActionButton onPress={onCallPress} accessibilityLabel={t('screens:network.contact_a11y', { name: contact.name })}>
           <Ionicons name="call" size={15} color={COLORS.navy} />
         </ActionButton>
         <ActionButton
           onPress={onInvitePress}
           accessibilityLabel={
             hasAccount
-              ? `${contact.name} já está no RideFriend`
-              : `Convidar ${contact.name} via WhatsApp`
+              ? t('screens:network.already_on_app', { name: contact.name })
+              : t('screens:network.invite_a11y', { name: contact.name })
           }
           tint={hasAccount ? undefined : 'amber'}
           dim={hasAccount}
@@ -340,7 +340,7 @@ function ContactRowView({ contact, onCallPress, onInvitePress, onMorePress }: Ro
             color={hasAccount ? COLORS.text3 : COLORS.white}
           />
         </ActionButton>
-        <ActionButton onPress={onMorePress} accessibilityLabel={`Editar ${contact.name}`}>
+        <ActionButton onPress={onMorePress} accessibilityLabel={t('screens:network.edit_a11y', { name: contact.name })}>
           <Ionicons name="ellipsis-vertical" size={15} color={COLORS.navy} />
         </ActionButton>
       </View>

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { MMKV } from 'react-native-mmkv';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { supabase } from '@services/supabase';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
@@ -18,7 +19,7 @@ import { useUiHostStore } from '@store/uiHostStore';
 const STORAGE = new MMKV({ id: 'ridefriend-ratings' });
 const KEY_PREFIX = 'rated:';
 
-const SUGGESTIONS = ['Pontual', 'Simpático', 'Carro limpo', 'Boa conversa'] as const;
+const SUGGESTIONS = ['rating.tag_punctual', 'rating.tag_friendly', 'rating.tag_clean', 'rating.tag_talk'] as const;
 
 interface Props {
   visible: boolean;
@@ -46,6 +47,7 @@ export default function RatingBottomSheet({
   onClose,
   onSubmitted,
 }: Props) {
+  const { t } = useT('screens');
   const { user } = useAuthStore();
   const showToast = useUiHostStore((s) => s.showToast);
 
@@ -55,9 +57,9 @@ export default function RatingBottomSheet({
   const [submitting, setSubmitting] = useState(false);
 
   const fullComment = useMemo(() => {
-    const tagText = Array.from(tags).join(' · ');
+    const tagText = Array.from(tags, (tag) => t(tag)).join(' · ');
     return [tagText, comment.trim()].filter(Boolean).join(' — ');
-  }, [tags, comment]);
+  }, [tags, comment, t]);
 
   const reset = useCallback(() => {
     setScore(0);
@@ -82,7 +84,7 @@ export default function RatingBottomSheet({
   const handleSubmit = useCallback(async () => {
     if (!user || !rated || !rideId) return;
     if (score < 1 || score > 5) {
-      showToast({ message: 'Selecciona pelo menos 1 estrela.', tone: 'info' });
+      showToast({ message: t('rating.pick_star'), tone: 'info' });
       return;
     }
     setSubmitting(true);
@@ -97,32 +99,32 @@ export default function RatingBottomSheet({
       if (error) {
         if (error.code === '23505') {
           markRated(rideId);
-          showToast({ message: 'Já tinhas avaliado esta boleia.', tone: 'info' });
+          showToast({ message: t('rating.already'), tone: 'info' });
         } else {
           throw error;
         }
       } else {
         markRated(rideId);
-        showToast({ message: 'Avaliação enviada. Obrigado!', tone: 'success' });
+        showToast({ message: t('rating.sent'), tone: 'success' });
         onSubmitted?.();
       }
       reset();
       onClose();
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Falha ao enviar avaliação.';
+      const message = e instanceof Error ? e.message : t('rating.failed');
       showToast({ message, tone: 'error' });
     } finally {
       setSubmitting(false);
     }
-  }, [user, rated, rideId, score, fullComment, showToast, onClose, onSubmitted, reset]);
+  }, [user, rated, rideId, score, fullComment, showToast, onClose, onSubmitted, reset, t]);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.handle} />
-          <Text style={styles.title}>Como foi a boleia?</Text>
-          {rated ? <Text style={styles.subtitle}>com {rated.name}</Text> : null}
+          <Text style={styles.title}>{t('rating.title')}</Text>
+          {rated ? <Text style={styles.subtitle}>{t('rating.with', { name: rated.name })}</Text> : null}
 
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map((n) => (
@@ -145,14 +147,14 @@ export default function RatingBottomSheet({
                   onPress={() => toggleTag(tag)}
                   style={[styles.tag, active && styles.tagActive]}
                 >
-                  <Text style={[styles.tagText, active && styles.tagTextActive]}>{tag}</Text>
+                  <Text style={[styles.tagText, active && styles.tagTextActive]}>{t(tag)}</Text>
                 </Pressable>
               );
             })}
           </View>
 
           <TextInput
-            placeholder="Comentário (opcional)"
+            placeholder={t('rating.comment')}
             placeholderTextColor={COLORS.text3}
             value={comment}
             onChangeText={setComment}
@@ -166,7 +168,7 @@ export default function RatingBottomSheet({
               onPress={handleClose}
               style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && styles.pressed]}
             >
-              <Text style={styles.btnGhostText}>Mais tarde</Text>
+              <Text style={styles.btnGhostText}>{t('rating.later')}</Text>
             </Pressable>
             <Pressable
               onPress={handleSubmit}
@@ -181,7 +183,7 @@ export default function RatingBottomSheet({
               {submitting ? (
                 <ActivityIndicator color={COLORS.white} />
               ) : (
-                <Text style={styles.btnPrimaryText}>Avaliar {rated?.name ?? ''}</Text>
+                <Text style={styles.btnPrimaryText}>{t('rating.submit', { name: rated?.name ?? '' })}</Text>
               )}
             </Pressable>
           </View>

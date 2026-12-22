@@ -1,6 +1,7 @@
 // Ficheiro: src/hooks/useContacts.ts | Função: lista contactos do utilizador agrupados + status (P10, phantom v2)
 // Suporta contactos phantom (contact_user_id IS NULL) com nome/telefone guardados em alias_*.
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import i18n from '@i18n/index';
 import { supabase } from '@services/supabase';
 import { useAuthStore } from '@store/authStore';
 import { useMarketStore } from '@store/marketStore';
@@ -150,7 +151,7 @@ export function useContacts(
                 id: c.id,
                 contactUserId: c.contact_user_id,
                 group: c.group_type,
-                name: c.alias_name || c.alias_phone || 'Contacto por confirmar',
+                name: c.alias_name || c.alias_phone || i18n.t('screens:network.name_unconfirmed'),
                 photoUrl: null,
                 phone: c.alias_phone || '',
                 isDriver: false,
@@ -195,7 +196,7 @@ export function useContacts(
             id: c.id,
             contactUserId: null,
             group: c.group_type as ContactGroup,
-            name: c.alias_name || c.alias_phone || 'Contacto sem nome',
+            name: c.alias_name || c.alias_phone || i18n.t('screens:network.name_missing'),
             photoUrl: null,
             phone: c.alias_phone || '',
             isDriver: false,

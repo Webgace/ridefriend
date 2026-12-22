@@ -2,19 +2,12 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { RideHistoryRow } from '@hooks/useRideHistory';
 
 interface Props {
   ride: RideHistoryRow;
 }
-
-const STATUS_LABEL: Record<RideHistoryRow['status'], string> = {
-  requested: 'Pedida',
-  accepted: 'Aceite',
-  in_progress: 'Em curso',
-  completed: 'Concluída',
-  cancelled: 'Cancelada',
-};
 
 function formatDateTime(iso: string): string {
   const d = new Date(iso);
@@ -33,9 +26,10 @@ function Stars({ score, size = 12 }: { score: number; size?: number }) {
 }
 
 export default function RideHistoryItem({ ride }: Props) {
+  const { t } = useT('screens');
   const [open, setOpen] = useState(false);
   const directionIcon = ride.role === 'passenger' ? '↘︎' : '↗︎';
-  const otherName = ride.otherUser?.name ?? 'Utilizador removido';
+  const otherName = ride.otherUser?.name ?? t('ride_item.removed_user');
   const date = formatDateTime(ride.createdAt);
   const distance = ride.distanceKm !== null ? `${ride.distanceKm.toFixed(1)} km` : '—';
 
@@ -52,20 +46,20 @@ export default function RideHistoryItem({ ride }: Props) {
           {otherName}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          {ride.role === 'passenger' ? 'Boleia recebida' : 'Boleia dada'} · {date}
+          {ride.role === 'passenger' ? t('ride_item.received') : t('ride_item.given')} · {date}
         </Text>
         <View style={styles.metaRow}>
-          <Text style={styles.metaTag}>{STATUS_LABEL[ride.status]}</Text>
+          <Text style={styles.metaTag}>{t(`ride_item.status_${ride.status}`)}</Text>
           <Text style={styles.metaTag}>{distance}</Text>
           {ride.myRating ? (
             <View style={styles.ratingTag}>
-              <Text style={styles.ratingTagLabel}>Tu</Text>
+              <Text style={styles.ratingTagLabel}>{t('ride_item.you')}</Text>
               <Stars score={ride.myRating.score} />
             </View>
           ) : null}
           {ride.receivedRating ? (
             <View style={styles.ratingTag}>
-              <Text style={styles.ratingTagLabel}>Ele/a</Text>
+              <Text style={styles.ratingTagLabel}>{t('ride_item.them')}</Text>
               <Stars score={ride.receivedRating.score} />
             </View>
           ) : null}
@@ -73,13 +67,13 @@ export default function RideHistoryItem({ ride }: Props) {
 
         {open ? (
           <View style={styles.expanded}>
-            <Text style={styles.expandedLabel}>Origem</Text>
+            <Text style={styles.expandedLabel}>{t('ride_item.origin')}</Text>
             <Text style={styles.expandedValue}>
               {ride.origin.lat.toFixed(4)}, {ride.origin.lng.toFixed(4)}
             </Text>
             {ride.destination ? (
               <>
-                <Text style={styles.expandedLabel}>Destino</Text>
+                <Text style={styles.expandedLabel}>{t('ride_item.destination')}</Text>
                 <Text style={styles.expandedValue}>
                   {ride.destination.lat.toFixed(4)}, {ride.destination.lng.toFixed(4)}
                 </Text>
@@ -87,25 +81,25 @@ export default function RideHistoryItem({ ride }: Props) {
             ) : null}
             {ride.startedAt ? (
               <>
-                <Text style={styles.expandedLabel}>Início</Text>
+                <Text style={styles.expandedLabel}>{t('ride_item.started')}</Text>
                 <Text style={styles.expandedValue}>{formatDateTime(ride.startedAt)}</Text>
               </>
             ) : null}
             {ride.endedAt ? (
               <>
-                <Text style={styles.expandedLabel}>Fim</Text>
+                <Text style={styles.expandedLabel}>{t('ride_item.ended')}</Text>
                 <Text style={styles.expandedValue}>{formatDateTime(ride.endedAt)}</Text>
               </>
             ) : null}
             {ride.myRating?.comment ? (
               <>
-                <Text style={styles.expandedLabel}>O teu comentário</Text>
+                <Text style={styles.expandedLabel}>{t('ride_item.my_comment')}</Text>
                 <Text style={styles.expandedValue}>{ride.myRating.comment}</Text>
               </>
             ) : null}
             {ride.receivedRating?.comment ? (
               <>
-                <Text style={styles.expandedLabel}>Comentário sobre ti</Text>
+                <Text style={styles.expandedLabel}>{t('ride_item.their_comment')}</Text>
                 <Text style={styles.expandedValue}>{ride.receivedRating.comment}</Text>
               </>
             ) : null}

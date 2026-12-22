@@ -19,6 +19,7 @@ import {
   detachNotificationListeners,
   registerForPushNotifications,
 } from '@services/notifications.service';
+import { applyCachedContent, refreshContentIfStale } from '@services/content.service';
 import { migrateLegacyLocationVisibility } from '@services/privacy.service';
 import { useAuthStore } from '@store/authStore';
 import { useEmergencyContactStore } from '@store/emergencyContactStore';
@@ -47,8 +48,12 @@ function AppInner() {
 
   useEffect(() => {
     // Inicializa i18n + marketStore em paralelo. Ambos lêem SecureStore (rápido).
+    // Os textos editados pelo admin entram já com os guardados; os novos chegam a seguir.
     Promise.all([
-      initI18n(),
+      initI18n().then(() => {
+        applyCachedContent();
+        void refreshContentIfStale();
+      }),
       useMarketStore.getState().initialize(),
     ]).finally(() => setI18nReady(true));
     // Build 20: passa à frente após 4s se algo ficou pendurado — ver gate na UI.
@@ -58,9 +63,10 @@ function AppInner() {
 
   // React Query só sabe que a app voltou a primeiro plano se lho dissermos.
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) =>
-      focusManager.setFocused(state === 'active'),
-    );
+    const sub = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+      if (state === 'active') void refreshContentIfStale();
+    });
     return () => sub.remove();
   }, []);
 

@@ -4,6 +4,7 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 
 interface Props {
   userInitial?: string;
@@ -24,6 +25,7 @@ export default function AppHeader({
   onAvatarPress,
   style,
 }: Props) {
+  const { t } = useT('screens');
   const initial = (userInitial ?? '·').trim().slice(0, 1).toUpperCase() || '·';
 
   return (
@@ -38,19 +40,19 @@ export default function AppHeader({
       </View>
 
       <View style={styles.actions}>
-        <CircleAction onPress={onBellPress} accessibilityLabel="Notificações">
+        <CircleAction onPress={onBellPress} accessibilityLabel={t('header.notifications')}>
           <Ionicons name="notifications-outline" size={18} color={COLORS.navy} />
           {hasNotifications ? <View style={styles.dot} /> : null}
         </CircleAction>
 
-        <CircleAction onPress={onQrPress} accessibilityLabel="Código QR">
+        <CircleAction onPress={onQrPress} accessibilityLabel={t('header.qr')}>
           <MaterialCommunityIcons name="qrcode-scan" size={18} color={COLORS.navy} />
         </CircleAction>
 
         <Pressable
           onPress={onAvatarPress}
           accessibilityRole="button"
-          accessibilityLabel="Perfil"
+          accessibilityLabel={t('header.profile')}
           style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
         >
           {userAvatarUrl ? (

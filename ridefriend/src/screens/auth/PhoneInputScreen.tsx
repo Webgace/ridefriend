@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { useMarket } from '@hooks/useMarket';
 import { getAllMarkets } from '@config/markets';
 import { useUiHostStore } from '@store/uiHostStore';
@@ -33,6 +34,7 @@ const FLAGS: Record<MarketCode, string> = {
 };
 
 export default function PhoneInputScreen() {
+  const { t } = useT('screens');
   const navigation = useNavigation<any>();
   const market = useMarket();
   const showToast = useUiHostStore((s) => s.showToast);
@@ -57,7 +59,7 @@ export default function PhoneInputScreen() {
             <Pressable
               onPress={handleBack}
               accessibilityRole="button"
-              accessibilityLabel="Voltar"
+              accessibilityLabel={t('common:back')}
               style={({ pressed }) => [styles.backBtn, pressed && styles.pressed]}
             >
               <Ionicons name="chevron-back" size={20} color={COLORS.text} />
@@ -70,18 +72,18 @@ export default function PhoneInputScreen() {
             <View style={styles.heroIconWrap}>
               <Ionicons name="people-circle-outline" size={26} color={COLORS.amber} />
             </View>
-            <Text style={styles.heroTitle}>Entrar no RideFriend</Text>
+            <Text style={styles.heroTitle}>{t('login.title')}</Text>
             <Text style={styles.heroBody}>
-              Usa a tua conta Google ou Apple. Sem palavra-passe, sem códigos SMS.
+              {t('login.body')}
             </Text>
           </View>
 
           <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Mercado</Text>
+            <Text style={styles.fieldLabel}>{t('login.market')}</Text>
             <Pressable
               onPress={() => setPickerVisible(true)}
               accessibilityRole="button"
-              accessibilityLabel="Mudar mercado"
+              accessibilityLabel={t('login.change_market')}
               style={({ pressed }) => [styles.marketSelector, pressed && styles.pressed]}
             >
               <Text style={styles.marketFlag}>{FLAGS[market.code]}</Text>
@@ -104,7 +106,7 @@ export default function PhoneInputScreen() {
           />
 
           <Text style={styles.legal}>
-            Ao continuar concordas com os Termos e a Política de Privacidade.
+            {t('login.legal')}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -130,13 +132,14 @@ interface PickerProps {
 }
 
 function MarketPickerModal({ visible, activeCode, onClose, onSelect }: PickerProps) {
+  const { t } = useT('screens');
   const markets = getAllMarkets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.modalHandle} />
-          <Text style={styles.modalTitle}>Escolhe o mercado</Text>
+          <Text style={styles.modalTitle}>{t('login.pick_market')}</Text>
           <ScrollView style={styles.modalBody}>
             {markets.map((m) => {
               const active = m.code === activeCode;
@@ -167,10 +170,10 @@ function MarketPickerModal({ visible, activeCode, onClose, onSelect }: PickerPro
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Fechar"
+            accessibilityLabel={t('common:close')}
             style={({ pressed }) => [styles.modalCloseBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.modalCloseText}>Fechar</Text>
+            <Text style={styles.modalCloseText}>{t('common:close')}</Text>
           </Pressable>
         </Pressable>
       </Pressable>

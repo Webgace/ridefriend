@@ -93,12 +93,12 @@ export default function MapScreen() {
   const handleToggleSharing = useCallback(async () => {
     if (isTracking) {
       await stopLocationTracking();
-      showToast({ message: 'Partilha de localização parada.', tone: 'info' });
+      showToast({ message: t('screens:map.sharing_stopped'), tone: 'info' });
     } else {
       const ok = await startPassengerMode();
-      if (ok) showToast({ message: 'A partilhar localização.', tone: 'success' });
+      if (ok) showToast({ message: t('screens:map.sharing_started'), tone: 'success' });
     }
-  }, [isTracking, startPassengerMode, stopLocationTracking, showToast]);
+  }, [isTracking, startPassengerMode, stopLocationTracking, showToast, t]);
 
   const handleZoomOut = useCallback(() => {
     setZoom((z) => Math.max(MIN_ZOOM, z - 1));
@@ -114,7 +114,7 @@ export default function MapScreen() {
       <AppHeader
         userInitial={user?.name?.[0]}
         userAvatarUrl={user?.avatar ?? null}
-        onBellPress={() => showToast({ message: 'Sem novas notificações.', tone: 'info' })}
+        onBellPress={() => showToast({ message: t('screens:header.no_notifications'), tone: 'info' })}
         onQrPress={() => setInviteOpen(true)}
         onAvatarPress={() => navigation.navigate('Profile')}
       />
@@ -139,11 +139,9 @@ export default function MapScreen() {
           ) : (
             <View style={styles.mapPlaceholder}>
               <MaterialCommunityIcons name="map-marker-radius" size={48} color={COLORS.gray400} />
-              <Text style={styles.placeholderTitle}>Mapa indisponível</Text>
+              <Text style={styles.placeholderTitle}>{t('screens:map.unavailable')}</Text>
               <Text style={styles.placeholderBody}>
-                Reconstrói a app (EAS) com{' '}
-                <Text style={styles.code}>@maplibre/maplibre-react-native</Text> para activar o
-                mapa.
+                {t('screens:map.unavailable_body')}
               </Text>
             </View>
           )}
@@ -152,7 +150,7 @@ export default function MapScreen() {
           <Pressable
             onPress={handleToggleSharing}
             accessibilityRole="button"
-            accessibilityLabel={isTracking ? 'Parar partilha' : 'Partilhar localização'}
+            accessibilityLabel={isTracking ? t('screens:map.stop_sharing') : t('screens:map.share_location')}
             style={[styles.sharingPill, isTracking ? styles.sharingPillOn : styles.sharingPillOff]}
           >
             <Ionicons
@@ -161,7 +159,7 @@ export default function MapScreen() {
               color={COLORS.white}
             />
             <Text style={styles.sharingPillText}>
-              {isTracking ? 'A partilhar' : 'Partilhar'}
+              {isTracking ? t('screens:map.sharing') : t('screens:map.share')}
             </Text>
           </Pressable>
 
@@ -169,7 +167,7 @@ export default function MapScreen() {
           <Pressable
             onPress={handleZoomOut}
             accessibilityRole="button"
-            accessibilityLabel="Diminuir zoom"
+            accessibilityLabel={t('ride:map_zoom_out')}
             style={styles.zoomBtn}
           >
             <Ionicons name="remove" size={20} color={COLORS.text} />
@@ -180,7 +178,7 @@ export default function MapScreen() {
             <Pressable
               onPress={handleRecenter}
               accessibilityRole="button"
-              accessibilityLabel="Centrar no meu local"
+              accessibilityLabel={t('screens:map.recenter')}
               style={styles.iconBtn}
             >
               <Ionicons name="navigate" size={18} color={COLORS.navy} />
@@ -188,7 +186,7 @@ export default function MapScreen() {
             <Pressable
               onPress={refresh}
               accessibilityRole="button"
-              accessibilityLabel="Actualizar"
+              accessibilityLabel={t('screens:map.refresh')}
               style={styles.iconBtn}
             >
               <MaterialCommunityIcons name="radar" size={18} color={COLORS.navy} />
@@ -199,27 +197,27 @@ export default function MapScreen() {
           <View style={styles.legend}>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: COLORS.navy }]} />
-              <Text style={styles.legendText}>Motorista</Text>
+              <Text style={styles.legendText}>{t('ride:map_legend_driver')}</Text>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: COLORS.green }]} />
-              <Text style={styles.legendText}>Passageiro</Text>
+              <Text style={styles.legendText}>{t('ride:map_legend_passenger')}</Text>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: COLORS.amber }]} />
-              <Text style={styles.legendText}>Tu</Text>
+              <Text style={styles.legendText}>{t('screens:map.legend_you')}</Text>
             </View>
           </View>
         </View>
 
         <View style={styles.sectionHeader}>
           <Ionicons name="radio-outline" size={16} color={COLORS.text} />
-          <Text style={styles.sectionTitle}>Proximidade em tempo real</Text>
+          <Text style={styles.sectionTitle}>{t('screens:map.nearby_title')}</Text>
         </View>
 
         {nearbyDrivers.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyText}>Sem motoristas a partilhar localização agora.</Text>
+            <Text style={styles.emptyText}>{t('screens:map.no_drivers')}</Text>
           </View>
         ) : (
           <View style={styles.driverList}>
@@ -371,10 +369,6 @@ function MapCanvas({
 const MAP_HEIGHT = 360;
 
 const styles = StyleSheet.create({
-  code: {
-    color: COLORS.navy,
-    fontFamily: FONTS.bodySemi,
-  },
   driverBody: { flex: 1, gap: 2 },
   driverList: {
     gap: 10,

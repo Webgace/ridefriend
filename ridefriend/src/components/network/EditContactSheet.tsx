@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { ContactRow } from '@hooks/useContacts';
 import type { ContactGroup } from '../../types';
 
@@ -26,14 +27,10 @@ interface Props {
   onRemove: () => Promise<void> | void;
 }
 
-const GROUPS: { value: ContactGroup; label: string }[] = [
-  { value: 'family', label: 'Família' },
-  { value: 'friend', label: 'Amigo' },
-  { value: 'colleague', label: 'Colega' },
-  { value: 'neighbour', label: 'Vizinho' },
-];
+const GROUPS: ContactGroup[] = ['family', 'friend', 'colleague', 'neighbour'];
 
 export default function EditContactSheet({ visible, contact, onClose, onSave, onRemove }: Props) {
+  const { t } = useT('screens');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [group, setGroup] = useState<ContactGroup>('friend');
@@ -73,7 +70,7 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
     }
   };
 
-  const activeGroupLabel = GROUPS.find((g) => g.value === group)?.label ?? '';
+  const activeGroupLabel = t(`ride:rel_${group}`);
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -85,13 +82,13 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
           <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
             <View style={styles.header}>
               <View style={styles.headerText}>
-                <Text style={styles.title}>Editar contacto</Text>
-                <Text style={styles.subtitle}>Actualiza dados, muda a relação ou remove.</Text>
+                <Text style={styles.title}>{t('edit_contact.title')}</Text>
+                <Text style={styles.subtitle}>{t('edit_contact.sub')}</Text>
               </View>
               <Pressable
                 onPress={onClose}
                 accessibilityRole="button"
-                accessibilityLabel="Fechar"
+                accessibilityLabel={t('common:close')}
                 style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
               >
                 <Ionicons name="close" size={20} color={COLORS.text2} />
@@ -99,18 +96,18 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
             </View>
 
             <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-              <Field label="Nome">
+              <Field label={t('edit_contact.name')}>
                 <TextInput
                   value={name}
                   onChangeText={setName}
-                  placeholder="Nome"
+                  placeholder={t('edit_contact.name')}
                   placeholderTextColor={COLORS.text3}
                   style={styles.input}
                   autoCapitalize="words"
                 />
               </Field>
 
-              <Field label="Telefone">
+              <Field label={t('edit_contact.phone')}>
                 <TextInput
                   value={phone}
                   onChangeText={setPhone}
@@ -121,11 +118,11 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
                 />
               </Field>
 
-              <Field label="Relação">
+              <Field label={t('edit_contact.relation')}>
                 <Pressable
                   onPress={() => setGroupOpen((v) => !v)}
                   accessibilityRole="button"
-                  accessibilityLabel="Escolher relação"
+                  accessibilityLabel={t('edit_contact.pick_relation')}
                   style={({ pressed }) => [styles.input, styles.dropdown, pressed && styles.pressed]}
                 >
                   <Text style={styles.dropdownText}>{activeGroupLabel}</Text>
@@ -138,12 +135,12 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
                 {groupOpen ? (
                   <View style={styles.dropdownMenu}>
                     {GROUPS.map((g) => {
-                      const active = g.value === group;
+                      const active = g === group;
                       return (
                         <Pressable
-                          key={g.value}
+                          key={g}
                           onPress={() => {
-                            setGroup(g.value);
+                            setGroup(g);
                             setGroupOpen(false);
                           }}
                           style={({ pressed }) => [
@@ -158,7 +155,7 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
                               active && styles.dropdownItemTextActive,
                             ]}
                           >
-                            {g.label}
+                            {t(`ride:rel_${g}`)}
                           </Text>
                           {active ? (
                             <Ionicons name="checkmark" size={16} color={COLORS.navy} />
@@ -176,11 +173,11 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
                 onPress={handleRemove}
                 disabled={submitting}
                 accessibilityRole="button"
-                accessibilityLabel="Remover contacto"
+                accessibilityLabel={t('edit_contact.remove_a11y')}
                 style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
               >
                 <Ionicons name="trash-outline" size={16} color={COLORS.red} />
-                <Text style={styles.removeBtnText}>Remover</Text>
+                <Text style={styles.removeBtnText}>{t('edit_contact.remove')}</Text>
               </Pressable>
 
               <View style={styles.footerRight}>
@@ -188,19 +185,19 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
                   onPress={onClose}
                   disabled={submitting}
                   accessibilityRole="button"
-                  accessibilityLabel="Cancelar"
+                  accessibilityLabel={t('common:cancel')}
                   style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
                 >
-                  <Text style={styles.cancelBtnText}>Cancelar</Text>
+                  <Text style={styles.cancelBtnText}>{t('common:cancel')}</Text>
                 </Pressable>
                 <Pressable
                   onPress={handleSave}
                   disabled={submitting}
                   accessibilityRole="button"
-                  accessibilityLabel="Guardar"
+                  accessibilityLabel={t('common:save')}
                   style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
                 >
-                  <Text style={styles.saveBtnText}>Guardar</Text>
+                  <Text style={styles.saveBtnText}>{t('common:save')}</Text>
                 </Pressable>
               </View>
             </View>

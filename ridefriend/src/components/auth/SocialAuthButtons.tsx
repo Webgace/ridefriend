@@ -9,6 +9,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { signInWithAppleIdToken, signInWithGoogleIdToken } from '@services/auth.service';
 
 interface Props {
@@ -27,6 +28,7 @@ function getGoogleClientIds() {
 }
 
 export default function SocialAuthButtons({ onSuccess, onError }: Props) {
+  const { t } = useT('screens');
   const [busyProvider, setBusyProvider] = useState<'google' | 'apple' | null>(null);
 
   // Google: SDK nativo via @react-native-google-signin/google-signin.
@@ -87,18 +89,18 @@ export default function SocialAuthButtons({ onSuccess, onError }: Props) {
       const code = (e as { code?: string })?.code ?? '';
       if (code === statusCodes?.SIGN_IN_CANCELLED) return;
       if (code === statusCodes?.IN_PROGRESS) {
-        onError('Login Google já está em curso. Aguarda.');
+        onError(t('login.google_busy'));
         return;
       }
       if (code === statusCodes?.PLAY_SERVICES_NOT_AVAILABLE) {
-        onError('Google Play Services indisponível. Actualiza no Play Store.');
+        onError(t('login.google_play_missing'));
         return;
       }
-      onError(e instanceof Error ? e.message : 'Falha no login Google.');
+      onError(e instanceof Error ? e.message : t('login.google_failed'));
     } finally {
       setBusyProvider(null);
     }
-  }, [GoogleSignInModule, googleConfigured, onSuccess, onError]);
+  }, [GoogleSignInModule, googleConfigured, onSuccess, onError, t]);
 
   // Apple: usa expo-apple-authentication (só iOS). Precisa de nonce SHA256.
   const Apple = useMemo(() => {
@@ -149,17 +151,17 @@ export default function SocialAuthButtons({ onSuccess, onError }: Props) {
       // Apple lança ERR_REQUEST_CANCELED se o utilizador cancela — não mostrar erro.
       const code = (e as { code?: string })?.code ?? '';
       if (code === 'ERR_REQUEST_CANCELED') return;
-      onError(e instanceof Error ? e.message : 'Falha no login Apple.');
+      onError(e instanceof Error ? e.message : t('login.apple_failed'));
     } finally {
       setBusyProvider(null);
     }
-  }, [Apple, Crypto, onSuccess, onError]);
+  }, [Apple, Crypto, onSuccess, onError, t]);
 
   return (
     <View style={styles.wrap}>
       <View style={styles.divider}>
         <View style={styles.dividerLine} />
-        <Text style={styles.dividerText}>ou continua com</Text>
+        <Text style={styles.dividerText}>{t('login.or_continue')}</Text>
         <View style={styles.dividerLine} />
       </View>
 
@@ -167,7 +169,7 @@ export default function SocialAuthButtons({ onSuccess, onError }: Props) {
         onPress={handleGoogle}
         disabled={busyProvider !== null}
         accessibilityRole="button"
-        accessibilityLabel="Continuar com Google"
+        accessibilityLabel={t('login.google')}
         style={({ pressed }) => [
           styles.btn,
           styles.btnGoogle,
@@ -177,7 +179,7 @@ export default function SocialAuthButtons({ onSuccess, onError }: Props) {
       >
         <FontAwesome name="google" size={18} color={COLORS.text} />
         <Text style={styles.btnText}>
-          {busyProvider === 'google' ? 'A entrar…' : 'Continuar com Google'}
+          {busyProvider === 'google' ? t('login.signing_in') : t('login.google')}
         </Text>
       </Pressable>
 
@@ -186,7 +188,7 @@ export default function SocialAuthButtons({ onSuccess, onError }: Props) {
           onPress={handleApple}
           disabled={busyProvider !== null}
           accessibilityRole="button"
-          accessibilityLabel="Continuar com Apple"
+          accessibilityLabel={t('login.apple')}
           style={({ pressed }) => [
             styles.btn,
             styles.btnApple,
@@ -196,7 +198,7 @@ export default function SocialAuthButtons({ onSuccess, onError }: Props) {
         >
           <Ionicons name="logo-apple" size={20} color={COLORS.white} />
           <Text style={[styles.btnText, styles.btnTextLight]}>
-            {busyProvider === 'apple' ? 'A entrar…' : 'Continuar com Apple'}
+            {busyProvider === 'apple' ? t('login.signing_in') : t('login.apple')}
           </Text>
         </Pressable>
       ) : null}

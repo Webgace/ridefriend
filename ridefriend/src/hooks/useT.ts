@@ -2,7 +2,7 @@
 import { useTranslation, UseTranslationResponse } from 'react-i18next';
 import type { TFunction } from 'i18next';
 
-type Namespace = 'common' | 'ride' | 'auth' | 'errors';
+type Namespace = 'common' | 'ride' | 'auth' | 'errors' | 'screens';
 
 /**
  * Hook de tradução com fallback automático para o namespace 'common'.

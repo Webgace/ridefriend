@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
-import i18n from '@i18n/index';
+import { useT } from '@hooks/useT';
 import { useMarketStore } from '@store/marketStore';
 import { getAllMarkets } from '@config/markets';
 import type { MarketCode } from '../../types';
@@ -32,13 +32,8 @@ const CITIES: Record<MarketCode, string> = {
   ng: 'Lagos',
 };
 
-function languageForMarket(code: MarketCode) {
-  if (code === 'br') return 'pt-BR';
-  if (code === 'ng') return 'en';
-  return 'pt';
-}
-
 export default function MarketSelectScreen({ onSelect }: Props) {
+  const { t } = useT('screens');
   const navigation = useNavigation<any>();
   // Lê directamente do store: este ecrã CORRE quando `config` ainda é null,
   // pelo que não pode usar `useMarket()` (que faz throw nesse caso).
@@ -50,7 +45,6 @@ export default function MarketSelectScreen({ onSelect }: Props) {
     if (!selected) return;
 
     await setMarket(marketCode);
-    i18n.changeLanguage(languageForMarket(marketCode));
 
     if (onSelect) {
       await onSelect(marketCode);
@@ -71,9 +65,9 @@ export default function MarketSelectScreen({ onSelect }: Props) {
           <View style={styles.heroIconWrap}>
             <Ionicons name="earth" size={24} color={COLORS.amber} />
           </View>
-          <Text style={styles.heroTitle}>Onde estás?</Text>
+          <Text style={styles.heroTitle}>{t('market.title')}</Text>
           <Text style={styles.heroBody}>
-            Escolhe o teu mercado para receberes mapas e contactos locais.
+            {t('market.body')}
           </Text>
         </View>
 

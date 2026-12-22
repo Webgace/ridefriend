@@ -15,19 +15,21 @@ import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useRideHistory, RideHistoryRow } from '@hooks/useRideHistory';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import AppHeader from '@components/ui/AppHeader';
 import InviteFriendSheet from '@components/ui/InviteFriendSheet';
 import RideHistoryItem from '@components/profile/RideHistoryItem';
 
 type Filter = 'all' | 'passenger' | 'driver';
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'Todos' },
-  { id: 'passenger', label: 'Recebidas' },
-  { id: 'driver', label: 'Dadas' },
+const FILTERS: { id: Filter; labelKey: string }[] = [
+  { id: 'all', labelKey: 'history.filter_all' },
+  { id: 'passenger', labelKey: 'history.filter_received' },
+  { id: 'driver', labelKey: 'history.filter_given' },
 ];
 
 export default function HistoryScreen() {
+  const { t } = useT('screens');
   const navigation = useNavigation<any>();
   const { user } = useAuthStore();
   const showToast = useUiHostStore((s) => s.showToast);
@@ -45,7 +47,7 @@ export default function HistoryScreen() {
       <AppHeader
         userInitial={user?.name?.[0]}
         userAvatarUrl={user?.avatar ?? null}
-        onBellPress={() => showToast({ message: 'Sem novas notificações.', tone: 'info' })}
+        onBellPress={() => showToast({ message: t('header.no_notifications'), tone: 'info' })}
         onQrPress={() => setInviteOpen(true)}
         onAvatarPress={() => navigation.navigate('Profile')}
       />
@@ -60,7 +62,7 @@ export default function HistoryScreen() {
               accessibilityRole="button"
               style={[styles.filterPill, active && styles.filterPillActive]}
             >
-              <Text style={[styles.filterText, active && styles.filterTextActive]}>{f.label}</Text>
+              <Text style={[styles.filterText, active && styles.filterTextActive]}>{t(f.labelKey)}</Text>
             </Pressable>
           );
         })}
@@ -80,9 +82,9 @@ export default function HistoryScreen() {
             <ActivityIndicator color={COLORS.navy} style={{ marginVertical: 24 }} />
           ) : (
             <View style={styles.empty}>
-              <Text style={styles.emptyTitle}>Sem boleias ainda</Text>
+              <Text style={styles.emptyTitle}>{t('history.empty_title')}</Text>
               <Text style={styles.emptyBody}>
-                As tuas boleias dadas e recebidas vão aparecer aqui.
+                {t('history.empty_body')}
               </Text>
             </View>
           )

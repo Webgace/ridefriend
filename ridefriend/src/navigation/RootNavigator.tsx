@@ -29,6 +29,7 @@ import ProfileScreen from '@screens/profile/ProfileScreen';
 import EmergencyContactScreen from '@screens/profile/EmergencyContactScreen';
 import SettingsScreen from '@screens/settings/SettingsScreen';
 import AdminScreen from '@screens/admin/AdminScreen';
+import AdminContentScreen from '@screens/admin/AdminContentScreen';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -86,6 +87,7 @@ function OnboardingStack() {
  * Main Tabs Navigator
  */
 function MainTabs() {
+  const { t } = useT('screens');
   const { config } = useMarketStore();
   const theme = getTheme(config?.theme.accentColor);
   const { pending } = useContactRequests();
@@ -105,18 +107,18 @@ function MainTabs() {
       <Tab.Screen
         name="Home"
         component={HomeTabScreen}
-        options={{ title: 'Início', tabBarIcon: tabIcon('home') }}
+        options={{ title: t('screens:tabs.home'), tabBarIcon: tabIcon('home') }}
       />
       <Tab.Screen
         name="Map"
         component={MapScreen}
-        options={{ title: 'Mapa', tabBarIcon: tabIcon('map') }}
+        options={{ title: t('screens:tabs.map'), tabBarIcon: tabIcon('map') }}
       />
       <Tab.Screen
         name="Network"
         component={NetworkScreen}
         options={{
-          title: 'Rede',
+          title: t('screens:tabs.network'),
           tabBarIcon: tabIcon('people'),
           tabBarBadge: pending.length > 0 ? pending.length : undefined,
           tabBarBadgeStyle: { backgroundColor: COLORS.amber, color: COLORS.white },
@@ -125,7 +127,7 @@ function MainTabs() {
       <Tab.Screen
         name="History"
         component={HistoryScreen}
-        options={{ title: 'Histórico', tabBarIcon: tabIcon('time') }}
+        options={{ title: t('screens:tabs.history'), tabBarIcon: tabIcon('time') }}
       />
     </Tab.Navigator>
   );
@@ -194,7 +196,7 @@ function MainStack() {
       <Stack.Screen
         name="Profile"
         component={ProfileScreen}
-        options={{ headerShown: true, title: 'Perfil' }}
+        options={{ headerShown: true, title: t('screens:nav.profile') }}
       />
       <Stack.Screen
         name="ContactRequests"
@@ -204,17 +206,22 @@ function MainStack() {
       <Stack.Screen
         name="EmergencyContact"
         component={EmergencyContactScreen}
-        options={{ headerShown: true, title: 'Contacto de emergência', presentation: 'modal' }}
+        options={{ headerShown: true, title: t('screens:nav.emergency_contact'), presentation: 'modal' }}
       />
       <Stack.Screen
         name="Settings"
         component={SettingsScreen}
-        options={{ headerShown: true, title: 'Definições' }}
+        options={{ headerShown: true, title: t('screens:nav.settings') }}
       />
       <Stack.Screen
         name="Admin"
         component={AdminScreen}
         options={{ headerShown: true, title: 'Painel Admin' }}
+      />
+      <Stack.Screen
+        name="AdminContent"
+        component={AdminContentScreen}
+        options={{ headerShown: true, title: 'Textos da app' }}
       />
     </Stack.Navigator>
   );

@@ -17,7 +17,6 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useInviteCode } from '@hooks/useInviteCode';
 import { useT } from '@hooks/useT';
 import InviteCodeCard from '@components/network/InviteCodeCard';
-import { APP_DOWNLOAD_URL } from '@utils/invite';
 
 interface Props {
   visible: boolean;
@@ -64,7 +63,7 @@ export default function InviteFriendSheet({ visible, onClose }: Props) {
     const QRCode = require('react-native-qrcode-svg').default;
     QRView = (
       <QRCode
-        value={APP_DOWNLOAD_URL}
+        value={invite.downloadUrl}
         size={132}
         color={COLORS.text}
         backgroundColor={COLORS.white}
@@ -85,21 +84,21 @@ export default function InviteFriendSheet({ visible, onClose }: Props) {
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.handle} />
-          <Text style={styles.title}>Convidar Amigo</Text>
+          <Text style={styles.title}>{t('screens:invite.title')}</Text>
 
           <InviteCodeCard invite={invite} />
 
           <View style={styles.sharesRow}>
             <ShareCircle
               bg="#25D366"
-              label="WhatsApp"
+              label={t('screens:invite.whatsapp')}
               disabled={!message}
               icon={<FontAwesome name="whatsapp" size={22} color={COLORS.white} />}
               onPress={() => void handleShareTo('whatsapp')}
             />
             <ShareCircle
               bg="#9333EA"
-              label="SMS"
+              label={t('screens:invite.sms')}
               disabled={!message}
               icon={<MaterialCommunityIcons name="message-text" size={20} color={COLORS.white} />}
               onPress={() => void handleShareTo('sms')}
@@ -119,10 +118,10 @@ export default function InviteFriendSheet({ visible, onClose }: Props) {
           <Pressable
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="Fechar"
+            accessibilityLabel={t('common:close')}
             style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.closeBtnText}>Fechar</Text>
+            <Text style={styles.closeBtnText}>{t('common:close')}</Text>
           </Pressable>
         </Pressable>
       </Pressable>

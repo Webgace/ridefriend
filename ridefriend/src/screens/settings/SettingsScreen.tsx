@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { MMKV } from 'react-native-mmkv';
 import { COLORS, FONTS } from '@constants/theme';
+import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useAppConfig } from '@hooks/useAppConfig';
@@ -33,17 +34,17 @@ const STORAGE = new MMKV({ id: 'ridefriend-settings' });
 
 type NotifKey = 'driver_approaching' | 'passenger_at_stop' | 'sos_alert' | 'ride_request';
 
-const NOTIF_ROWS: { key: NotifKey; label: string; icon: IoniconName }[] = [
-  { key: 'driver_approaching', label: 'Motorista próximo', icon: 'car-outline' },
-  { key: 'passenger_at_stop', label: 'Passageiro na paragem', icon: 'people-outline' },
-  { key: 'sos_alert', label: 'Alertas SOS', icon: 'warning-outline' },
-  { key: 'ride_request', label: 'Pedidos de boleia', icon: 'hand-right-outline' },
+const NOTIF_ROWS: { key: NotifKey; labelKey: string; icon: IoniconName }[] = [
+  { key: 'driver_approaching', labelKey: 'settings.notif_driver', icon: 'car-outline' },
+  { key: 'passenger_at_stop', labelKey: 'settings.notif_passenger', icon: 'people-outline' },
+  { key: 'sos_alert', labelKey: 'settings.notif_sos', icon: 'warning-outline' },
+  { key: 'ride_request', labelKey: 'settings.notif_ride', icon: 'hand-right-outline' },
 ];
 
-const PRIVACY_ROWS: { key: LocationVisibility; label: string; sub: string }[] = [
-  { key: 'all', label: 'Todos os contactos', sub: 'Família, amigos, colegas, vizinhos' },
-  { key: 'family', label: 'Só família', sub: 'Apenas o grupo Família' },
-  { key: 'none', label: 'Ninguém', sub: 'Localização privada' },
+const PRIVACY_ROWS: { key: LocationVisibility; labelKey: string; subKey: string }[] = [
+  { key: 'all', labelKey: 'settings.privacy_all', subKey: 'settings.privacy_all_sub' },
+  { key: 'family', labelKey: 'settings.privacy_family', subKey: 'settings.privacy_family_sub' },
+  { key: 'none', labelKey: 'settings.privacy_none', subKey: 'settings.privacy_none_sub' },
 ];
 
 interface VehicleData {
@@ -63,6 +64,7 @@ function loadJson<T>(key: string, fallback: T): T {
 }
 
 export default function SettingsScreen() {
+  const { t } = useT('screens');
   const navigation = useNavigation<any>();
   const { user, logout } = useAuthStore();
   const showConfirm = useUiHostStore((s) => s.showConfirm);
@@ -72,14 +74,14 @@ export default function SettingsScreen() {
   const openExternal = useCallback(
     (url: string | null | undefined, missingLabel: string) => {
       if (!url) {
-        showToast({ message: `${missingLabel} ainda não configurado.`, tone: 'info' });
+        showToast({ message: t('settings.link_missing', { label: missingLabel }), tone: 'info' });
         return;
       }
       Linking.openURL(url).catch(() =>
-        showToast({ message: 'Não foi possível abrir o link.', tone: 'error' }),
+        showToast({ message: t('settings.link_failed'), tone: 'error' }),
       );
     },
-    [showToast],
+    [showToast, t],
   );
 
   const [notifs, setNotifs] = useState<Record<NotifKey, boolean>>(
@@ -112,13 +114,13 @@ export default function SettingsScreen() {
       })
       .catch(() => {
         if (!cancelled) {
-          showToast({ message: 'Não foi possível ler a tua opção de privacidade.', tone: 'error' });
+          showToast({ message: t('settings.privacy_read_failed'), tone: 'error' });
         }
       });
     return () => {
       cancelled = true;
     };
-  }, [userId, showToast]);
+  }, [userId, showToast, t]);
 
   const handlePrivacyChange = async (next: LocationVisibility) => {
     if (!userId || savingPrivacy || next === privacy) return;
@@ -127,7 +129,7 @@ export default function SettingsScreen() {
       await saveLocationVisibility(userId, next);
       setPrivacy(next);
     } catch {
-      showToast({ message: 'Não foi possível guardar. A opção não mudou.', tone: 'error' });
+      showToast({ message: t('settings.privacy_save_failed'), tone: 'error' });
     } finally {
       setSavingPrivacy(false);
     }
@@ -143,10 +145,10 @@ export default function SettingsScreen() {
 
   const handleDeleteAccount = useCallback(() => {
     showConfirm({
-      title: 'Eliminar conta?',
-      message: 'Esta acção é irreversível. Os teus dados serão removidos.',
-      confirmLabel: 'Eliminar',
-      cancelLabel: 'Cancelar',
+      title: t('settings.delete_title'),
+      message: t('settings.delete_body'),
+      confirmLabel: t('settings.delete_confirm'),
+      cancelLabel: t('common:cancel'),
       destructive: true,
       onConfirm: async () => {
         if (!user) return;
@@ -154,22 +156,22 @@ export default function SettingsScreen() {
           const { error } = await supabase.from('users').delete().eq('id', user.id);
           if (error) throw error;
           await logout();
-          showToast({ message: 'Conta eliminada.', tone: 'success' });
+          showToast({ message: t('settings.deleted'), tone: 'success' });
         } catch (e) {
-          const message = e instanceof Error ? e.message : 'Falha ao eliminar conta.';
+          const message = e instanceof Error ? e.message : t('settings.delete_failed');
           showToast({ message, tone: 'error' });
         }
       },
     });
-  }, [user, showConfirm, showToast, logout]);
+  }, [user, showConfirm, showToast, logout, t]);
 
   const handleExport = useCallback(() => {
     showToast({
-      message: 'Pedido registado — recebes os dados por email em até 7 dias.',
+      message: t('settings.export_done'),
       tone: 'info',
       durationMs: 4500,
     });
-  }, [showToast]);
+  }, [showToast, t]);
 
   const appVersion =
     Constants.expoConfig?.version ?? Constants.manifest2?.extra?.expoClient?.version ?? '0.0.0';
@@ -177,12 +179,12 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Section title="Notificações">
+        <Section title={t('settings.section_notifications')}>
           {NOTIF_ROWS.map((r, i) => (
             <Row
               key={r.key}
               icon={r.icon}
-              label={r.label}
+              label={t(r.labelKey)}
               isFirst={i === 0}
               right={
                 <Switch
@@ -196,7 +198,7 @@ export default function SettingsScreen() {
           ))}
         </Section>
 
-        <Section title="Privacidade" hint="Quem pode ver a minha localização?">
+        <Section title={t('settings.section_privacy')} hint={t('settings.privacy_hint')}>
           {PRIVACY_ROWS.map((r, i) => {
             const active = privacy === r.key;
             return (
@@ -205,7 +207,7 @@ export default function SettingsScreen() {
                 onPress={() => handlePrivacyChange(r.key)}
                 disabled={privacy === null || savingPrivacy}
                 accessibilityRole="button"
-                accessibilityLabel={r.label}
+                accessibilityLabel={t(r.labelKey)}
                 style={({ pressed }) => [
                   styles.row,
                   i === 0 && styles.rowFirst,
@@ -213,8 +215,8 @@ export default function SettingsScreen() {
                 ]}
               >
                 <View style={styles.rowBody}>
-                  <Text style={styles.rowLabel}>{r.label}</Text>
-                  <Text style={styles.rowSub}>{r.sub}</Text>
+                  <Text style={styles.rowLabel}>{t(r.labelKey)}</Text>
+                  <Text style={styles.rowSub}>{t(r.subKey)}</Text>
                 </View>
                 <View style={[styles.radio, active && styles.radioActive]}>
                   {active ? <View style={styles.radioDot} /> : null}
@@ -224,9 +226,9 @@ export default function SettingsScreen() {
           })}
         </Section>
 
-        <Section title="Viatura" hint="Aparece nos teus pedidos como motorista.">
+        <Section title={t('settings.section_vehicle')} hint={t('settings.vehicle_hint')}>
           <Field
-            label="Matrícula"
+            label={t('settings.plate')}
             value={vehicle.plate}
             placeholder="AA-12-BB"
             onChangeText={(plate) => setVehicle((v) => ({ ...v, plate }))}
@@ -234,13 +236,13 @@ export default function SettingsScreen() {
             isFirst
           />
           <Field
-            label="Modelo"
+            label={t('settings.model')}
             value={vehicle.model}
             placeholder="Toyota Corolla"
             onChangeText={(model) => setVehicle((v) => ({ ...v, model }))}
           />
           <Field
-            label="Lugares"
+            label={t('settings.seats')}
             value={vehicle.seats}
             placeholder="4"
             onChangeText={(seats) => setVehicle((v) => ({ ...v, seats }))}
@@ -248,61 +250,61 @@ export default function SettingsScreen() {
           />
         </Section>
 
-        <Section title="Segurança">
+        <Section title={t('settings.section_safety')}>
           <NavRow
             icon="shield-checkmark-outline"
-            label="Contacto de emergência"
+            label={t('settings.emergency_contact')}
             onPress={() => navigation.navigate('EmergencyContact')}
             isFirst
           />
         </Section>
 
-        <Section title="Conta">
+        <Section title={t('settings.section_account')}>
           <NavRow
             icon="download-outline"
-            label="Exportar os meus dados"
+            label={t('settings.export')}
             onPress={handleExport}
             isFirst
           />
           <NavRow
             icon="trash-outline"
-            label="Eliminar conta"
+            label={t('settings.delete')}
             onPress={handleDeleteAccount}
             destructive
           />
         </Section>
 
-        <Section title="Sobre">
+        <Section title={t('settings.section_about')}>
           <Row
             icon="phone-portrait-outline"
-            label="Versão"
+            label={t('settings.version')}
             isFirst
             right={<Text style={styles.aboutValue}>{appVersion}</Text>}
           />
           <NavRow
             icon="globe-outline"
-            label="Website"
-            onPress={() => openExternal(appConfig.website_url, 'Website')}
+            label={t('settings.website')}
+            onPress={() => openExternal(appConfig.website_url, t('settings.website'))}
           />
           <NavRow
             icon="mail-outline"
-            label="Email de suporte"
+            label={t('settings.support_email')}
             onPress={() =>
               openExternal(
                 appConfig.support_email ? `mailto:${appConfig.support_email}` : null,
-                'Email de suporte',
+                t('settings.support_email'),
               )
             }
           />
           <NavRow
             icon="document-text-outline"
-            label="Termos de uso"
-            onPress={() => openExternal(appConfig.terms_url, 'Termos')}
+            label={t('settings.terms')}
+            onPress={() => openExternal(appConfig.terms_url, t('settings.terms'))}
           />
           <NavRow
             icon="lock-closed-outline"
-            label="Política de privacidade"
-            onPress={() => openExternal(appConfig.privacy_url, 'Política de privacidade')}
+            label={t('settings.privacy_policy')}
+            onPress={() => openExternal(appConfig.privacy_url, t('settings.privacy_policy'))}
           />
         </Section>
       </ScrollView>

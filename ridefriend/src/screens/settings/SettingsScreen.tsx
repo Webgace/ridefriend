@@ -16,11 +16,11 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { MMKV } from 'react-native-mmkv';
+import { publicLink } from '@config/publicLinks';
 import { COLORS, FONTS } from '@constants/theme';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useAppConfig } from '@hooks/useAppConfig';
-import { publicLink } from '@config/publicLinks';
 import { supabase } from '@services/supabase';
 import {
   loadLocationVisibility,

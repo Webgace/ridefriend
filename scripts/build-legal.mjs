@@ -28,10 +28,10 @@ function shell({ title, root, key, body }) {
 <link rel="stylesheet" href="${root}style.css">
 </head>
 <body${key ? ` data-key="${key}"` : ''}>
-<header><div class="bar">
-<a class="brand" href="${root}">RideFriend</a>
+<header>
+<a href="${root}">RideFriend</a>
 <nav class="langs" aria-label="Língua / Language"></nav>
-</div></header>
+</header>
 <main>
 ${body}
 </main>

@@ -19,6 +19,8 @@ export interface ContactRow {
   ratingAvg: number;
   /** Verdadeiro se este contacto já está registado no RideFriend. */
   hasAccount: boolean;
+  /** Tem conta, mas ainda não nos adicionou: sem perfil, telefone ou localização. */
+  isPending: boolean;
   /** undefined = não foi encontrado em locations (offline há muito tempo). */
   lastSeen: string | null;
   isActive: boolean;
@@ -137,11 +139,30 @@ export function useContacts(
       );
 
       const result: ContactRow[] = contactRows
-        .map((c): ContactRow | null => {
+        .map((c): ContactRow => {
           // Linha "real" — utilizador ligado existe.
           if (c.contact_user_id) {
             const u = userById.get(c.contact_user_id);
-            if (!u) return null; // utilizador eliminado entretanto
+            // A RLS só mostra o perfil quando os dois se adicionaram. (Contas
+            // eliminadas não chegam aqui: o contacto é apagado em cascata.)
+            if (!u) {
+              return {
+                id: c.id,
+                contactUserId: c.contact_user_id,
+                group: c.group_type,
+                name: c.alias_name || c.alias_phone || 'Contacto por confirmar',
+                photoUrl: null,
+                phone: c.alias_phone || '',
+                isDriver: false,
+                ratingAvg: 0,
+                hasAccount: true,
+                isPending: true,
+                lastSeen: null,
+                isActive: false,
+                distanceKm: null,
+                status: 'offline',
+              };
+            }
             const loc = locById.get(c.contact_user_id);
             const distanceKm =
               referenceLocation && loc
@@ -162,6 +183,7 @@ export function useContacts(
               isDriver: u.is_driver,
               ratingAvg: Number(u.rating_avg ?? 0),
               hasAccount: true,
+              isPending: false,
               lastSeen: loc?.updated_at ?? null,
               isActive: Boolean(loc?.is_active),
               distanceKm,
@@ -179,13 +201,13 @@ export function useContacts(
             isDriver: false,
             ratingAvg: 0,
             hasAccount: false,
+            isPending: false,
             lastSeen: null,
             isActive: false,
             distanceKm: null,
             status: 'offline',
           };
-        })
-        .filter((r): r is ContactRow => r !== null);
+        });
 
       setRows(result);
     } catch (e) {

@@ -21,13 +21,17 @@ import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { useAppConfig } from '@hooks/useAppConfig';
 import { supabase } from '@services/supabase';
+import {
+  loadLocationVisibility,
+  saveLocationVisibility,
+  type LocationVisibility,
+} from '@services/privacy.service';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 
 const STORAGE = new MMKV({ id: 'ridefriend-settings' });
 
 type NotifKey = 'driver_approaching' | 'passenger_at_stop' | 'sos_alert' | 'ride_request';
-type PrivacyKey = 'all' | 'family' | 'none';
 
 const NOTIF_ROWS: { key: NotifKey; label: string; icon: IoniconName }[] = [
   { key: 'driver_approaching', label: 'Motorista próximo', icon: 'car-outline' },
@@ -36,7 +40,7 @@ const NOTIF_ROWS: { key: NotifKey; label: string; icon: IoniconName }[] = [
   { key: 'ride_request', label: 'Pedidos de boleia', icon: 'hand-right-outline' },
 ];
 
-const PRIVACY_ROWS: { key: PrivacyKey; label: string; sub: string }[] = [
+const PRIVACY_ROWS: { key: LocationVisibility; label: string; sub: string }[] = [
   { key: 'all', label: 'Todos os contactos', sub: 'Família, amigos, colegas, vizinhos' },
   { key: 'family', label: 'Só família', sub: 'Apenas o grupo Família' },
   { key: 'none', label: 'Ninguém', sub: 'Localização privada' },
@@ -87,9 +91,9 @@ export default function SettingsScreen() {
         ride_request: true,
       } as Record<NotifKey, boolean>),
   );
-  const [privacy, setPrivacy] = useState<PrivacyKey>(
-    () => (STORAGE.getString('settings.privacy') as PrivacyKey | undefined) ?? 'all',
-  );
+  // null = ainda não lida da BD (nenhuma opção aparece marcada).
+  const [privacy, setPrivacy] = useState<LocationVisibility | null>(null);
+  const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [vehicle, setVehicle] = useState<VehicleData>(() =>
     loadJson<VehicleData>('settings.vehicle', { plate: '', model: '', seats: '' }),
   );
@@ -98,9 +102,36 @@ export default function SettingsScreen() {
     STORAGE.set('settings.notifs', JSON.stringify(notifs));
   }, [notifs]);
 
+  const userId = user?.id;
   useEffect(() => {
-    STORAGE.set('settings.privacy', privacy);
-  }, [privacy]);
+    if (!userId) return;
+    let cancelled = false;
+    loadLocationVisibility(userId)
+      .then((value) => {
+        if (!cancelled) setPrivacy(value);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          showToast({ message: 'Não foi possível ler a tua opção de privacidade.', tone: 'error' });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, showToast]);
+
+  const handlePrivacyChange = async (next: LocationVisibility) => {
+    if (!userId || savingPrivacy || next === privacy) return;
+    setSavingPrivacy(true);
+    try {
+      await saveLocationVisibility(userId, next);
+      setPrivacy(next);
+    } catch {
+      showToast({ message: 'Não foi possível guardar. A opção não mudou.', tone: 'error' });
+    } finally {
+      setSavingPrivacy(false);
+    }
+  };
 
   useEffect(() => {
     STORAGE.set('settings.vehicle', JSON.stringify(vehicle));
@@ -171,7 +202,8 @@ export default function SettingsScreen() {
             return (
               <Pressable
                 key={r.key}
-                onPress={() => setPrivacy(r.key)}
+                onPress={() => handlePrivacyChange(r.key)}
+                disabled={privacy === null || savingPrivacy}
                 accessibilityRole="button"
                 accessibilityLabel={r.label}
                 style={({ pressed }) => [

@@ -19,6 +19,7 @@ import {
   detachNotificationListeners,
   registerForPushNotifications,
 } from '@services/notifications.service';
+import { migrateLegacyLocationVisibility } from '@services/privacy.service';
 import { useAuthStore } from '@store/authStore';
 import { useEmergencyContactStore } from '@store/emergencyContactStore';
 import { useMarketStore } from '@store/marketStore';
@@ -70,6 +71,9 @@ function AppInner() {
   useEffect(() => {
     if (!isAuthenticated || !userId) return;
     registerForPushNotifications(userId).catch(() => null);
+    // Aplica a escolha de privacidade que versões antigas só guardavam no telemóvel.
+    // Se falhar (sem rede), volta a tentar no próximo arranque.
+    migrateLegacyLocationVisibility(userId).catch(() => null);
   }, [isAuthenticated, userId]);
 
   // Font errors are non-fatal — RN falls back to system fonts. Only block on i18n.

@@ -63,6 +63,17 @@ No **SQL Editor** da Supabase:
 -- Cola e executa ridefriend/supabase_setup_v2.sql na íntegra
 ```
 
+Depois executa, por esta ordem, as migrações em `ridefriend/`:
+
+1. `supabase_migration_admin_and_banners.sql`
+2. `supabase_migration_phantom_contacts.sql`
+3. `supabase_migration_social_auth.sql`
+4. `supabase_migration_security_privacy.sql` (no fim do ficheiro há consultas
+   para rever à mão quem já é admin)
+
+Se voltares a correr uma das três primeiras, corre a 4 outra vez a seguir:
+a 1 e a 3 repõem regras antigas.
+
 Confirma na aba **Table Editor** que apareceram `users`, `contacts`, `locations`,
 `rides`, `ratings`, `notifications`, `sos_events`, `bus_stops`.
 

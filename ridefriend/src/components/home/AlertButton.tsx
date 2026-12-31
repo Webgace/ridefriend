@@ -14,17 +14,19 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 
 interface Props {
-  notifiedCount: number;
-  onPress: () => Promise<void> | void;
+  /** Devolve quantas pessoas foram avisadas; 0 se nenhuma. */
+  onPress: () => Promise<number>;
   disabled?: boolean;
   style?: ViewStyle;
 }
 
 const SENT_RESET_MS = 5000;
 
-export default function AlertButton({ notifiedCount, onPress, disabled, style }: Props) {
+export default function AlertButton({ onPress, disabled, style }: Props) {
   const { t } = useT('ride');
-  const [sent, setSent] = useState(false);
+  const [notifiedCount, setNotifiedCount] = useState(0);
+  const [sending, setSending] = useState(false);
+  const sent = notifiedCount > 0;
   const ringScale = useSharedValue(1);
   const ringOpacity = useSharedValue(0.6);
 
@@ -34,7 +36,7 @@ export default function AlertButton({ notifiedCount, onPress, disabled, style }:
       cancelAnimation(ringOpacity);
       ringScale.value = 1;
       ringOpacity.value = 0;
-      const id = setTimeout(() => setSent(false), SENT_RESET_MS);
+      const id = setTimeout(() => setNotifiedCount(0), SENT_RESET_MS);
       return () => clearTimeout(id);
     }
     ringScale.value = withRepeat(
@@ -59,12 +61,11 @@ export default function AlertButton({ notifiedCount, onPress, disabled, style }:
   }));
 
   const handlePress = async () => {
-    if (disabled || sent) return;
+    setSending(true);
     try {
-      await onPress();
-      setSent(true);
-    } catch (error) {
-      console.warn('AlertButton onPress failed:', error);
+      setNotifiedCount(await onPress());
+    } finally {
+      setSending(false);
     }
   };
 
@@ -74,7 +75,7 @@ export default function AlertButton({ notifiedCount, onPress, disabled, style }:
       <Pressable
         accessibilityLabel={sent ? t('im_here_sent', { count: notifiedCount }) : t('im_here_btn')}
         onPress={handlePress}
-        disabled={disabled || sent}
+        disabled={disabled || sending || sent}
         style={({ pressed }) => [
           styles.btn,
           sent ? styles.btnSent : styles.btnDefault,

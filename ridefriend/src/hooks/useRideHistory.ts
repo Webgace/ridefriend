@@ -13,8 +13,8 @@ export interface RideHistoryRow {
     name: string;
     photoUrl: string | null;
   } | null;
-  origin: { lat: number; lng: number };
-  destination: { lat: number; lng: number } | null;
+  origin: { lat: number; lng: number; name: string | null };
+  destinationName: string | null;
   distanceKm: number | null;
   startedAt: string | null;
   endedAt: string | null;
@@ -30,8 +30,8 @@ interface RawRide {
   status: RideStatus;
   origin_lat: string | number;
   origin_lng: string | number;
-  dest_lat: string | number | null;
-  dest_lng: string | number | null;
+  origin_name: string | null;
+  dest_name: string | null;
   distance_km: string | number | null;
   started_at: string | null;
   ended_at: string | null;
@@ -69,7 +69,7 @@ export function useRideHistory(limit = 10) {
       const { data: ridesRaw, error: ridesError } = await supabase
         .from('rides')
         .select(
-          'id, driver_id, passenger_id, status, origin_lat, origin_lng, dest_lat, dest_lng, distance_km, started_at, ended_at, created_at',
+          'id, driver_id, passenger_id, status, origin_lat, origin_lng, origin_name, dest_name, distance_km, started_at, ended_at, created_at',
         )
         .or(`driver_id.eq.${user.id},passenger_id.eq.${user.id}`)
         .order('created_at', { ascending: false })
@@ -117,11 +117,8 @@ export function useRideHistory(limit = 10) {
           otherUser: other
             ? { id: other.id, name: other.name, photoUrl: other.photo_url }
             : null,
-          origin: { lat: Number(r.origin_lat), lng: Number(r.origin_lng) },
-          destination:
-            r.dest_lat !== null && r.dest_lng !== null
-              ? { lat: Number(r.dest_lat), lng: Number(r.dest_lng) }
-              : null,
+          origin: { lat: Number(r.origin_lat), lng: Number(r.origin_lng), name: r.origin_name },
+          destinationName: r.dest_name,
           distanceKm: r.distance_km !== null ? Number(r.distance_km) : null,
           startedAt: r.started_at,
           endedAt: r.ended_at,

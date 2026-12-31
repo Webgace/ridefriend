@@ -7,16 +7,20 @@ import { useT } from '@hooks/useT';
 
 interface Props {
   name: string;
-  area: string;
+  pickup: string | null;
+  destination: string | null;
   expiresAt: number;
+  disabled: boolean;
   onAccept: () => void | Promise<void>;
   onDecline: () => void | Promise<void>;
 }
 
 export default function PendingRequestSheet({
   name,
-  area,
+  pickup,
+  destination,
   expiresAt,
+  disabled,
   onAccept,
   onDecline,
 }: Props) {
@@ -36,20 +40,25 @@ export default function PendingRequestSheet({
     <View style={styles.sheet}>
       <Text style={styles.title}>{t('driver_request_pending_title')}</Text>
       <Text style={styles.body}>
-        {t('driver_request_pending_body', { name, area })}
+        {destination
+          ? t('driver_request_pending_body', { name, area: destination })
+          : t('trip_request_body_no_destination', { name })}
       </Text>
+      {pickup ? <Text style={styles.body}>{t('trip_from', { place: pickup })}</Text> : null}
       <Text style={styles.expiry}>
         {t('driver_request_expires_in', { seconds: secondsLeft })}
       </Text>
       <View style={styles.actions}>
         <Pressable
           onPress={onDecline}
+          disabled={disabled}
           style={({ pressed }) => [styles.btn, styles.btnDecline, pressed && styles.pressed]}
         >
           <Text style={styles.btnDeclineText}>{t('driver_request_decline')}</Text>
         </Pressable>
         <Pressable
           onPress={onAccept}
+          disabled={disabled}
           style={({ pressed }) => [styles.btn, styles.btnAccept, pressed && styles.pressed]}
         >
           <Text style={styles.btnAcceptText}>{t('driver_request_accept')}</Text>
@@ -72,7 +81,7 @@ const styles = StyleSheet.create({
   sheet: {
     backgroundColor: COLORS.white,
     borderRadius: 20,
-    bottom: 24,
+    bottom: 145, // acima do botão SOS, que tem de ficar sempre acessível
     elevation: 8,
     gap: 8,
     left: 16,
@@ -83,6 +92,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.18,
     shadowRadius: 16,
+    zIndex: 30,
   },
   title: { color: COLORS.text, fontFamily: FONTS.soraBold, fontSize: 16 },
 });

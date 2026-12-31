@@ -106,6 +106,30 @@ describe('publishLocation', () => {
 });
 
 describe('startTracking / stopTracking', () => {
+  it('ao mudar de modo publica logo e mantém todos os ecrãs a seguir a posição', async () => {
+    const svc = loadService();
+    const home = jest.fn();
+    const map = jest.fn();
+    await svc.startTracking('u1', 'passenger', home);
+    const onPosition = (Location.watchPositionAsync as jest.Mock).mock.calls[0][1];
+    const coords = { latitude: -8.9, longitude: 13.1, accuracy: 6, heading: 0, speed: 0 };
+    await onPosition({ coords });
+
+    await svc.startTracking('u1', 'driver', home);
+    expect(builder.upsert.mock.calls.at(-1)[0]).toMatchObject({ mode: 'driver', lat: -8.9 });
+    expect(svc.getTrackingMode()).toBe('driver');
+
+    await svc.startTracking('u1', svc.getTrackingMode()!, map);
+    expect(builder.upsert).toHaveBeenCalledTimes(2); // o Mapa não mudou o modo
+    expect(map).toHaveBeenCalledWith(-8.9, 13.1);
+    home.mockClear();
+    svc.removeLocationListener(map);
+    map.mockClear();
+    await onPosition({ coords });
+    expect(home).toHaveBeenCalledTimes(1);
+    expect(map).not.toHaveBeenCalled();
+  });
+
   it('subscreve watchPositionAsync e propaga coords ao callback', async () => {
     const svc = loadService();
     const cb = jest.fn();

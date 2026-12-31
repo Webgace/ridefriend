@@ -7,12 +7,12 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
 import { useDriverMode } from '@hooks/useDriverMode';
+import { notifyContacts } from '@services/rides.service';
 import { useUiHostStore } from '@store/uiHostStore';
-import { GeoResult } from '@types/index';
+import { GeoResult, NearbyPassenger } from '@types/index';
 import DriverStatusCard from '@components/driver/DriverStatusCard';
 import RouteInput from '@components/driver/RouteInput';
 import PassengerOnRouteCard from '@components/driver/PassengerOnRouteCard';
-import PendingRequestSheet from '@components/driver/PendingRequestSheet';
 import SOSButton from '@components/ui/SOSButton';
 import SOSConfirmSheet from '@components/sos/SOSConfirmSheet';
 
@@ -74,23 +74,37 @@ export default function DriverHomeScreen() {
       showToast({ message: t('driver_set_route_first'), tone: 'info' });
       return;
     }
-    const count = await driver.shareRouteWithNetwork();
-    showToast({
-      message: t('driver_share_route_sent', { count }),
-      tone: count > 0 ? 'success' : 'info',
-    });
-  }, [driver, showToast, t]);
-
-  const handleAcceptPending = useCallback(async () => {
-    const ok = await driver.acceptRideRequest();
-    if (ok) {
-      showToast({ message: t('driver_request_accept'), tone: 'success' });
+    try {
+      const count = await driver.shareRouteWithNetwork();
+      showToast({
+        message: count > 0 ? t('driver_share_route_sent', { count }) : t('alert_no_one'),
+        tone: count > 0 ? 'success' : 'info',
+      });
+    } catch {
+      showToast({ message: t('alert_failed'), tone: 'error' });
     }
   }, [driver, showToast, t]);
 
-  const handleDeclinePending = useCallback(async () => {
-    await driver.declineRideRequest();
-  }, [driver]);
+  const handleOffer = useCallback(
+    async (passenger: NearbyPassenger) => {
+      try {
+        const count = await notifyContacts(
+          'ride_offer',
+          driver.currentRoute?.destinationName ?? null,
+          [passenger.id],
+        );
+        showToast({
+          message: t(count > 0 ? 'driver_offer_sent' : 'driver_offer_unreachable', {
+            name: passenger.name,
+          }),
+          tone: count > 0 ? 'success' : 'info',
+        });
+      } catch {
+        showToast({ message: t('alert_failed'), tone: 'error' });
+      }
+    },
+    [driver.currentRoute, showToast, t],
+  );
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -138,7 +152,7 @@ export default function DriverHomeScreen() {
           <PassengerOnRouteCard
             passenger={item}
             currentRoute={driver.currentRoute}
-            onOffer={() => showToast({ message: t('driver_offer_ride'), tone: 'info' })}
+            onOffer={() => void handleOffer(item)}
           />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -158,16 +172,6 @@ export default function DriverHomeScreen() {
         }
       />
 
-      {driver.pendingRequest ? (
-        <PendingRequestSheet
-          name={driver.pendingRequest.passengerName}
-          area={driver.currentRoute?.destinationName ?? t('driver_route_placeholder')}
-          expiresAt={driver.pendingRequest.expiresAt}
-          onAccept={handleAcceptPending}
-          onDecline={handleDeclinePending}
-        />
-      ) : null}
-
       <RouteInput
         visible={routeModalOpen}
         nearLat={myLocation?.lat ?? null}
@@ -182,7 +186,6 @@ export default function DriverHomeScreen() {
       <SOSConfirmSheet
         visible={sosOpen}
         myLocation={myCoords}
-        rideId={driver.pendingRequest?.rideId ?? null}
         onClose={() => setSosOpen(false)}
         onConfigureContact={() => navigation.navigate('EmergencyContact')}
       />

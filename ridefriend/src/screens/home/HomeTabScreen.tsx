@@ -17,6 +17,7 @@ import { useUiHostStore } from '@store/uiHostStore';
 import AppHeader from '@components/ui/AppHeader';
 import InviteFriendSheet from '@components/ui/InviteFriendSheet';
 import BannerCarousel from '@components/home/BannerCarousel';
+import RideCenter from '@components/ride/RideCenter';
 import PassengerHomeScreen from '@screens/home/PassengerHomeScreen';
 import DriverHomeScreen from '@screens/home/DriverHomeScreen';
 
@@ -51,6 +52,7 @@ export default function HomeTabScreen() {
       />
       <BannerCarousel style={styles.bannerStrip} />
       <ModeToggle mode={mode} onChange={setMode} />
+      <RideCenter />
       <View style={styles.body}>
         {mode === 'passenger' ? <PassengerHomeScreen /> : <DriverHomeScreen />}
       </View>

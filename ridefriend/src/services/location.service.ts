@@ -13,7 +13,9 @@ const LOW_BATTERY_THRESHOLD = 0.2;
 let watcher: Location.LocationSubscription | null = null;
 let activeUserId: string | null = null;
 let activeMode: LocationModeDb | null = null;
-let externalCallback: ((lat: number, lng: number) => void) | null = null;
+let lastCoords: { lat: number; lng: number } | null = null;
+// Vários ecrãs (Início, Mapa) seguem a mesma posição ao mesmo tempo.
+const listeners = new Set<(lat: number, lng: number) => void>();
 let lowBatteryMode = false;
 
 async function readBatteryFraction(): Promise<number | null> {
@@ -135,9 +137,16 @@ export async function startTracking(
 ): Promise<boolean> {
   if (watcher) {
     // Já está a correr — actualiza só o modo/callback.
+    const changed = activeMode !== mode || activeUserId !== userId;
     activeMode = mode;
     activeUserId = userId;
-    externalCallback = callback ?? externalCallback;
+    if (callback) {
+      listeners.add(callback);
+      if (lastCoords) callback(lastCoords.lat, lastCoords.lng);
+    }
+    // Com o telemóvel parado não há novas leituras: sem isto, um motorista
+    // estacionado continuava a aparecer como passageiro.
+    if (changed && lastCoords) await publishLocation(userId, lastCoords.lat, lastCoords.lng, { mode });
     return true;
   }
 
@@ -149,7 +158,7 @@ export async function startTracking(
 
   activeUserId = userId;
   activeMode = mode;
-  externalCallback = callback ?? null;
+  if (callback) listeners.add(callback);
 
   const interval = await chooseInterval();
 
@@ -161,6 +170,7 @@ export async function startTracking(
     },
     async (pos) => {
       const { latitude, longitude, accuracy, heading, speed } = pos.coords;
+      lastCoords = { lat: latitude, lng: longitude };
       if (activeUserId) {
         await publishLocation(activeUserId, latitude, longitude, {
           accuracy: accuracy ?? undefined,
@@ -169,7 +179,7 @@ export async function startTracking(
           mode: activeMode ?? 'passenger',
         });
       }
-      externalCallback?.(latitude, longitude);
+      listeners.forEach((listener) => listener(latitude, longitude));
     },
   );
 
@@ -184,7 +194,8 @@ export async function stopTracking(userId?: string): Promise<void> {
     watcher.remove();
     watcher = null;
   }
-  externalCallback = null;
+  listeners.clear();
+  lastCoords = null;
   const targetId = userId ?? activeUserId;
   activeUserId = null;
   activeMode = null;
@@ -199,6 +210,15 @@ export async function stopTracking(userId?: string): Promise<void> {
   if (error) {
     console.error('stopTracking deactivate error:', error);
   }
+}
+
+export function removeLocationListener(callback: (lat: number, lng: number) => void): void {
+  listeners.delete(callback);
+}
+
+/** Modo em que a posição está a ser partilhada; null se não está. */
+export function getTrackingMode(): LocationModeDb | null {
+  return watcher ? activeMode : null;
 }
 
 export function isLocationTracking(): boolean {

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "919300400643",
+    "project_id": "ridefriend",
+    "storage_bucket": "ridefriend.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:919300400643:android:af29ae228d3fafe9c19036",
+        "android_client_info": {
+          "package_name": "com.friendride.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCykNz6LVLFGAvO6EveU5BKFkeU-nYlLcQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

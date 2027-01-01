@@ -46,6 +46,7 @@
         "android.permission.READ_CONTACTS"
       ],
       "package": "com.friendride.app",
+      "googleServicesFile": "./google-services.json",
       "intentFilters": [
         {
           "action": "VIEW",

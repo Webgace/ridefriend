@@ -8,7 +8,8 @@ export interface EmergencyContact {
   /** Identificador estável: id de contacto da rede ou prefixo `external:<phone>` para externos. */
   id: string;
   name: string;
-  phone: string;
+  /** Null se o contacto da rede não tem número na app. */
+  phone: string | null;
   /** True quando o contacto foi inserido manualmente (não é utilizador RideFriend). */
   isExternal: boolean;
 }

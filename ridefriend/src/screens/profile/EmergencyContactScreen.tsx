@@ -14,19 +14,18 @@ import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
-import { useLocation } from '@hooks/useLocation';
 import {
   EmergencyContact,
   useEmergencyContactStore,
 } from '@store/emergencyContactStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import { supabase } from '@services/supabase';
-import { triggerSos } from '@services/sos.service';
+import { sendSos } from '@services/sos.service';
 
 interface NetworkContact {
   id: string;
   name: string;
-  phone: string;
+  phone: string | null;
 }
 
 type Tab = 'network' | 'external';
@@ -36,7 +35,6 @@ export default function EmergencyContactScreen() {
   const { t: tCommon } = useT('common');
   const navigation = useNavigation();
   const { user } = useAuthStore();
-  const { myLocation } = useLocation();
   const showToast = useUiHostStore((s) => s.showToast);
   const contact = useEmergencyContactStore((s) => s.contact);
   const setContact = useEmergencyContactStore((s) => s.setContact);
@@ -45,7 +43,7 @@ export default function EmergencyContactScreen() {
   const [networkContacts, setNetworkContacts] = useState<NetworkContact[]>([]);
   const [loading, setLoading] = useState(false);
   const [externalName, setExternalName] = useState(contact?.isExternal ? contact.name : '');
-  const [externalPhone, setExternalPhone] = useState(contact?.isExternal ? contact.phone : '');
+  const [externalPhone, setExternalPhone] = useState(contact?.isExternal ? contact.phone ?? '' : '');
   const [testing, setTesting] = useState(false);
 
   // Carrega contactos da rede do utilizador (joins manual via duas queries — RLS-friendly).
@@ -63,7 +61,8 @@ export default function EmergencyContactScreen() {
         setLoading(false);
         return;
       }
-      const ids = rows.map((r) => r.contact_user_id);
+      // Contactos ainda sem conta não têm id, e um só bastava para a lista falhar.
+      const ids = rows.map((r) => r.contact_user_id).filter(Boolean);
       const { data: users } = await supabase
         .from('users')
         .select('id, name, phone')
@@ -111,28 +110,20 @@ export default function EmergencyContactScreen() {
   }, [externalName, externalPhone, setContact, showToast, t, tCommon, navigation]);
 
   const handleTestSos = useCallback(async () => {
-    if (!contact || !user) {
-      showToast({ message: t('sos_no_contact'), tone: 'info' });
+    if (!contact) return;
+    if (contact.isExternal) {
+      showToast({ message: t('sos_test_sms', { name: contact.name }), tone: 'info', durationMs: 6000 });
       return;
     }
     setTesting(true);
-    try {
-      await triggerSos({
-        userId: user.id,
-        userName: user.name,
-        lat: myLocation?.lat ?? 0,
-        lng: myLocation?.lng ?? 0,
-        emergencyContact: contact,
-        testMode: true,
-      });
-      showToast({ message: t('sos_test_mode'), tone: 'info' });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t('sos_failed');
-      showToast({ message, tone: 'error' });
-    } finally {
-      setTesting(false);
-    }
-  }, [contact, user, myLocation, showToast, t]);
+    const sent = await sendSos(contact, null, true);
+    setTesting(false);
+    showToast({
+      message: t(sent ? 'sos_test_sent' : 'sos_test_failed', { name: contact.name }),
+      tone: sent ? 'success' : 'error',
+      durationMs: 6000,
+    });
+  }, [contact, showToast, t]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -144,7 +135,8 @@ export default function EmergencyContactScreen() {
       {contact ? (
         <View style={styles.currentBox}>
           <Text style={styles.currentLabel}>{t('sos_emergency_contact')}</Text>
-          <Text style={styles.currentValue}>{contact.name} · {contact.phone}</Text>
+          <Text style={styles.currentValue}>{[contact.name, contact.phone].filter(Boolean).join(' · ')}</Text>
+          {!contact.phone ? <Text style={styles.warningText}>{t('sos_contact_no_phone')}</Text> : null}
           <Pressable
             onPress={handleTestSos}
             disabled={testing}
@@ -204,7 +196,7 @@ export default function EmergencyContactScreen() {
               style={({ pressed }) => [styles.contactRow, pressed && styles.pressed]}
             >
               <Text style={styles.contactName}>{item.name}</Text>
-              <Text style={styles.contactPhone}>{item.phone}</Text>
+              {item.phone ? <Text style={styles.contactPhone}>{item.phone}</Text> : null}
             </Pressable>
           )}
           ItemSeparatorComponent={() => <View style={styles.sep} />}

@@ -4,7 +4,6 @@ import { supabase } from '@services/supabase';
 import { Database } from '@types/supabase';
 
 type LocationRow = Database['public']['Tables']['locations']['Row'];
-type RideRow = Database['public']['Tables']['rides']['Row'];
 
 const channels: Record<string, RealtimeChannel> = {};
 
@@ -44,32 +43,6 @@ export function subscribeToContactsLocations(
         const row = payload.new as LocationRow;
         if (allowed.has(row.user_id)) callback(row);
       },
-    )
-    .subscribe();
-
-  channels[channelName] = channel;
-  return channel;
-}
-
-/**
- * Subscreve mudanças num ride específico (status, started_at, ended_at).
- */
-export function subscribeToRideUpdates(
-  rideId: string,
-  callback: (ride: RideRow) => void,
-): RealtimeChannel {
-  const channelName = `ride:${rideId}`;
-  if (channels[channelName]) {
-    channels[channelName].unsubscribe();
-    delete channels[channelName];
-  }
-
-  const channel = supabase
-    .channel(channelName)
-    .on(
-      'postgres_changes',
-      { event: 'UPDATE', schema: 'public', table: 'rides', filter: `id=eq.${rideId}` },
-      (payload) => callback(payload.new as RideRow),
     )
     .subscribe();
 

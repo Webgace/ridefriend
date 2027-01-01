@@ -1,181 +1,154 @@
-// Ficheiro: src/components/sos/SOSConfirmSheet.tsx | Função: bottom sheet com contagem regressiva 5s + envio SOS (P8)
+// Ficheiro: src/components/sos/SOSConfirmSheet.tsx | Função: contagem de 5s, envio do SOS e resultado (P8)
 // Ref. mockup: layout "SOS Confirm Sheet" no RideFriend_Design_Reference.txt
+// O resultado fica no ecrã até ser fechado e só diz que o aviso saiu quando isso
+// foi confirmado. Se não saiu, abre a SMS já escrita.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Linking, Modal, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
 import { useMarketStore } from '@store/marketStore';
 import { useEmergencyContactStore } from '@store/emergencyContactStore';
-import { useUiHostStore } from '@store/uiHostStore';
-import { triggerSos } from '@services/sos.service';
+import { getCurrentLocation } from '@services/location.service';
+import { sendSos, sosSmsUrl, telUrl, type Coords } from '@services/sos.service';
+import SosAction from '@components/sos/SosAction';
 
 const COUNTDOWN_SECONDS = 5;
 
+type Phase = 'countdown' | 'sending' | 'sent' | 'not_sent';
+
 interface Props {
   visible: boolean;
-  myLocation: { lat: number; lng: number } | null;
-  rideId?: string | null;
+  myLocation: Coords | null;
   onClose: () => void;
   /** Quando o utilizador quer configurar um contacto de emergência. */
   onConfigureContact: () => void;
 }
 
-export default function SOSConfirmSheet({
-  visible,
-  myLocation,
-  rideId,
-  onClose,
-  onConfigureContact,
-}: Props) {
+const open = (url: string) => void Linking.openURL(url).catch(() => null);
+
+export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfigureContact }: Props) {
   const { t } = useT('ride');
   const { t: tCommon } = useT('common');
-  const { user } = useAuthStore();
-  const { config } = useMarketStore();
+  const user = useAuthStore((s) => s.user);
+  const config = useMarketStore((s) => s.config);
   const contact = useEmergencyContactStore((s) => s.contact);
-  const showToast = useUiHostStore((s) => s.showToast);
 
+  const [phase, setPhase] = useState<Phase>('countdown');
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
-  const [submitting, setSubmitting] = useState(false);
-  const submittedRef = useRef(false);
 
-  const fireSos = useCallback(
-    async (testMode = false) => {
-      if (!user || !myLocation || !contact || submittedRef.current) return;
-      submittedRef.current = true;
-      setSubmitting(true);
-      try {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => null);
-        await triggerSos({
-          userId: user.id,
-          userName: user.name,
-          lat: myLocation.lat,
-          lng: myLocation.lng,
-          emergencyContact: contact,
-          rideId: rideId ?? null,
-          testMode,
-        });
-        showToast({
-          message: testMode ? t('sos_test_mode') : t('sos_sent'),
-          tone: 'success',
-          durationMs: 4000,
-        });
-        onClose();
-      } catch (error) {
-        const message = error instanceof Error ? error.message : t('sos_failed');
-        showToast({ message, tone: 'error', durationMs: 4000 });
-        submittedRef.current = false;
-      } finally {
-        setSubmitting(false);
-      }
-    },
-    [user, myLocation, contact, rideId, showToast, onClose, t],
+  // Em ref: em movimento a posição muda a toda a hora e não pode reiniciar a contagem.
+  const coords = useRef<Coords | null>(null);
+  if (myLocation) coords.current = myLocation;
+
+  useEffect(() => {
+    if (!visible) return;
+    setPhase('countdown');
+    setSecondsLeft(COUNTDOWN_SECONDS);
+    if (!coords.current) {
+      void getCurrentLocation().then((pos) => {
+        coords.current = coords.current ?? pos;
+      });
+    }
+  }, [visible]);
+
+  const smsUrl = useCallback(
+    () =>
+      contact?.phone
+        ? sosSmsUrl(contact.phone, user?.name ?? '', coords.current, config?.locale ?? 'pt')
+        : null,
+    [contact, user?.name, config?.locale],
   );
 
-  // Countdown — começa quando o sheet abre, dispara SOS automaticamente em 0s.
+  const send = useCallback(async () => {
+    if (!contact) return;
+    setPhase('sending');
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => null);
+    const sent = await sendSos(contact, coords.current);
+    setPhase(sent ? 'sent' : 'not_sent');
+    const url = smsUrl();
+    if (!sent && url) open(url);
+  }, [contact, smsUrl]);
+
+  const counting = visible && contact !== null && phase === 'countdown';
   useEffect(() => {
-    if (!visible) {
-      submittedRef.current = false;
-      setSecondsLeft(COUNTDOWN_SECONDS);
+    if (!counting) return;
+    if (secondsLeft === 0) {
+      void send();
       return;
     }
-    if (!contact) return; // sem contacto de emergência, não há countdown
-    setSecondsLeft(COUNTDOWN_SECONDS);
-    const id = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          clearInterval(id);
-          fireSos(false).catch(() => null);
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [visible, contact, fireSos]);
+    const id = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
+    return () => clearTimeout(id);
+  }, [counting, secondsLeft, send]);
 
-  const handleCancel = () => {
-    submittedRef.current = true; // bloqueia o auto-fire pendente
-    onClose();
-  };
-
-  const policeNumber = config?.emergencyNumber ?? '112';
+  const emergencyNumber = config?.emergencyNumber ?? '112';
+  const name = contact?.name ?? '';
+  const sms = smsUrl();
 
   return (
     <Modal
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={handleCancel}
+      onRequestClose={() => {
+        if (phase !== 'sending') onClose();
+      }}
     >
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <Text style={styles.title}>{t('sos_confirm_title')}</Text>
 
-          {contact ? (
+          {!contact ? <Text style={styles.body}>{t('sos_no_contact')}</Text> : null}
+          {contact && phase === 'countdown' ? (
             <>
-              <View style={styles.row}>
-                <Text style={styles.rowLabel}>{t('sos_emergency_contact')}</Text>
-                <Text style={styles.rowValue} numberOfLines={1}>
-                  {contact.name} · {contact.phone}
-                </Text>
-              </View>
-              <View style={styles.row}>
-                <Text style={styles.rowLabel}>{t('sos_police_label', { number: policeNumber })}</Text>
-              </View>
-              <Text style={styles.countdown}>
-                {t('sos_countdown', { seconds: secondsLeft })}
-              </Text>
-              <View style={styles.actions}>
-                <Pressable
-                  onPress={handleCancel}
-                  style={({ pressed }) => [styles.btn, styles.btnCancel, pressed && styles.pressed]}
-                >
-                  <Text style={styles.btnCancelText}>{tCommon('cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => fireSos(false)}
-                  disabled={submitting}
-                  style={({ pressed }) => [
-                    styles.btn,
-                    styles.btnSend,
-                    pressed && styles.pressed,
-                    submitting && styles.btnDisabled,
-                  ]}
-                >
-                  <Text style={styles.btnSendText}>{t('sos_send_now')}</Text>
-                </Pressable>
-              </View>
+              <Text style={styles.body}>{t('sos_will_alert', { name })}</Text>
+              <Text style={styles.countdown}>{t('sos_countdown', { seconds: secondsLeft })}</Text>
             </>
-          ) : (
+          ) : null}
+          {phase === 'sending' ? (
+            <View style={styles.sending}>
+              <ActivityIndicator color={COLORS.red} />
+              <Text style={styles.body}>{t('sos_sending')}</Text>
+            </View>
+          ) : null}
+          {phase === 'sent' ? (
+            <Text style={styles.body}>
+              {t(coords.current ? 'sos_sent' : 'sos_sent_no_location', { name })}
+            </Text>
+          ) : null}
+          {phase === 'not_sent' ? (
+            <Text style={styles.body}>{t(sms ? 'sos_not_sent_sms' : 'sos_not_sent', { name })}</Text>
+          ) : null}
+
+          <SosAction
+            primary
+            label={t('sos_call_emergency', { number: emergencyNumber })}
+            onPress={() => open(telUrl(emergencyNumber))}
+          />
+          {contact && phase === 'countdown' ? (
+            <SosAction label={t('sos_send_now')} onPress={() => void send()} />
+          ) : null}
+          {phase === 'sent' || phase === 'not_sent' ? (
             <>
-              <Text style={styles.body}>{t('sos_no_contact')}</Text>
-              <View style={styles.actions}>
-                <Pressable
-                  onPress={handleCancel}
-                  style={({ pressed }) => [styles.btn, styles.btnCancel, pressed && styles.pressed]}
-                >
-                  <Text style={styles.btnCancelText}>{tCommon('cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    onClose();
-                    onConfigureContact();
-                  }}
-                  style={({ pressed }) => [styles.btn, styles.btnSend, pressed && styles.pressed]}
-                >
-                  <Text style={styles.btnSendText}>{t('sos_no_contact_cta')}</Text>
-                </Pressable>
-              </View>
+              {contact?.phone ? (
+                <SosAction label={t('sos_call', { name })} onPress={() => open(telUrl(contact.phone ?? ''))} />
+              ) : null}
+              {sms ? <SosAction label={t('sos_send_sms', { name })} onPress={() => open(sms)} /> : null}
             </>
-          )}
+          ) : null}
+          {!contact ? (
+            <SosAction
+              label={t('sos_no_contact_cta')}
+              onPress={() => {
+                onClose();
+                onConfigureContact();
+              }}
+            />
+          ) : null}
+          {phase !== 'sending' ? (
+            <SosAction label={tCommon(phase === 'countdown' ? 'cancel' : 'close')} onPress={onClose} />
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -183,26 +156,11 @@ export default function SOSConfirmSheet({
 }
 
 const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  body: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 14 },
-  btn: { alignItems: 'center', borderRadius: 16, flex: 1, paddingVertical: 14 },
-  btnCancel: { backgroundColor: COLORS.gray100 },
-  btnCancelText: { color: COLORS.text, fontFamily: FONTS.soraBold, fontSize: 14 },
-  btnDisabled: { opacity: 0.6 },
-  btnSend: { backgroundColor: COLORS.red },
-  btnSendText: { color: COLORS.white, fontFamily: FONTS.soraBold, fontSize: 14 },
-  countdown: {
-    color: COLORS.amber,
-    fontFamily: FONTS.bodySemi,
-    fontSize: 13,
-    marginTop: 4,
-    textAlign: 'center',
-  },
+  body: { color: COLORS.text, flexShrink: 1, fontFamily: FONTS.bodyRegular, fontSize: 15 },
+  countdown: { color: COLORS.amber, fontFamily: FONTS.soraBold, fontSize: 15, textAlign: 'center' },
+  // eslint-disable-next-line react-native/no-color-literals
   overlay: { backgroundColor: 'rgba(13,31,56,0.55)', flex: 1, justifyContent: 'flex-end' },
-  pressed: { opacity: 0.85 },
-  row: { gap: 2 },
-  rowLabel: { color: COLORS.text2, fontFamily: FONTS.bodySemi, fontSize: 12 },
-  rowValue: { color: COLORS.text, fontFamily: FONTS.bodySemi, fontSize: 14 },
+  sending: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   sheet: {
     backgroundColor: COLORS.white,
     borderTopLeftRadius: 28,

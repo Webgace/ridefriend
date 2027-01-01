@@ -69,14 +69,13 @@ export default function RideHistoryItem({ ride }: Props) {
           <View style={styles.expanded}>
             <Text style={styles.expandedLabel}>{t('ride_item.origin')}</Text>
             <Text style={styles.expandedValue}>
-              {ride.origin.lat.toFixed(4)}, {ride.origin.lng.toFixed(4)}
+              {ride.origin.name ??
+                `${ride.origin.lat.toFixed(4)}, ${ride.origin.lng.toFixed(4)}`}
             </Text>
-            {ride.destination ? (
+            {ride.destinationName ? (
               <>
                 <Text style={styles.expandedLabel}>{t('ride_item.destination')}</Text>
-                <Text style={styles.expandedValue}>
-                  {ride.destination.lat.toFixed(4)}, {ride.destination.lng.toFixed(4)}
-                </Text>
+                <Text style={styles.expandedValue}>{ride.destinationName}</Text>
               </>
             ) : null}
             {ride.startedAt ? (

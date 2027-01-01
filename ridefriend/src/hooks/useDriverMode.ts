@@ -2,14 +2,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MMKV } from 'react-native-mmkv';
 import { supabase } from '@services/supabase';
+import { notifyContacts } from '@services/rides.service';
 import { useAuthStore } from '@store/authStore';
-import { useMarketStore } from '@store/marketStore';
 import { useLocation } from '@hooks/useLocation';
 import { useNearbyPassengers } from '@hooks/useNearbyContacts';
-import { Database } from '@types/supabase';
 import { GeoResult } from '@types/index';
-
-type RideRow = Database['public']['Tables']['rides']['Row'];
 
 export interface DriverRoute {
   origin: { lat: number; lng: number };
@@ -17,36 +14,23 @@ export interface DriverRoute {
   destinationName: string;
 }
 
-export interface PendingRideRequest {
-  rideId: string;
-  passengerId: string;
-  passengerName: string;
-  passengerPhone: string;
-  originLat: number;
-  originLng: number;
-  expiresAt: number;
-}
-
 interface State {
   isActive: boolean;
   currentRoute: DriverRoute | null;
-  pendingRequest: PendingRideRequest | null;
   error: string | null;
 }
 
 const STORAGE = new MMKV({ id: 'ridefriend-driver' });
 const KEY_LAST_ROUTE = 'driver.last_route';
+const KEY_ACTIVE = 'driver.active';
 const KEY_RECENT_DESTINATIONS = 'driver.recent_destinations';
-const PENDING_TTL_MS = 90_000; // 90s — alinha com mockup do bottom sheet de aceitar/recusar
 
 export function useDriverMode() {
-  const { user } = useAuthStore();
-  const { config } = useMarketStore();
+  const { user, setUser } = useAuthStore();
   const { myLocation, startDriverMode, stopTracking, isTracking } = useLocation();
   const [state, setState] = useState<State>({
     isActive: false,
     currentRoute: null,
-    pendingRequest: null,
     error: null,
   });
 
@@ -105,142 +89,46 @@ export function useDriverMode() {
       setState((prev) => ({ ...prev, error: 'Sessão inválida.' }));
       return false;
     }
+    // Quem se registou só como passageiro não aparecia a ninguém como motorista.
+    if (!user.isDriver) {
+      const { error } = await supabase
+        .from('users')
+        .update({ is_driver: true } as never)
+        .eq('id', user.id);
+      if (error) {
+        setState((prev) => ({ ...prev, error: 'Falha ao iniciar modo motorista.' }));
+        return false;
+      }
+      setUser({ ...user, isDriver: true });
+    }
     const ok = await startDriverMode();
     if (!ok) {
       setState((prev) => ({ ...prev, error: 'Falha ao iniciar modo motorista.' }));
       return false;
     }
+    STORAGE.set(KEY_ACTIVE, true);
     setState((prev) => ({ ...prev, isActive: true, error: null }));
     return true;
-  }, [user, startDriverMode]);
+  }, [user, setUser, startDriverMode]);
 
   const deactivateDriverMode = useCallback(async (): Promise<void> => {
+    STORAGE.delete(KEY_ACTIVE);
     await stopTracking();
     setState((prev) => ({ ...prev, isActive: false }));
   }, [stopTracking]);
 
-  // Subscreve pedidos de boleia: novos rides com driver_id = utilizador actual e status='requested'.
+  // Se o sistema fechou a app com o motorista disponível, retoma ao reabrir (por
+  // exemplo, pela notificação de um pedido). Passar a passageiro termina o modo.
   useEffect(() => {
-    if (!user || !state.isActive) return;
-    const channelName = `driver-rides:${user.id}`;
-    const channel = supabase
-      .channel(channelName)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'rides',
-          filter: `driver_id=eq.${user.id}`,
-        },
-        async (payload) => {
-          const row = payload.new as RideRow;
-          if (row.status !== 'requested') return;
-          await loadPendingRequest(row);
-        },
-      )
-      .subscribe();
+    if (STORAGE.getBoolean(KEY_ACTIVE)) void activateDriverMode();
+    return () => STORAGE.delete(KEY_ACTIVE);
+  }, []);
 
-    return () => {
-      channel.unsubscribe().catch(() => null);
-    };
-
-    async function loadPendingRequest(row: RideRow) {
-      if (!row.passenger_id) return;
-      const { data: passenger } = await supabase
-        .from('users')
-        .select('id, name, phone')
-        .eq('id', row.passenger_id)
-        .single();
-      if (!passenger) return;
-      setState((prev) => ({
-        ...prev,
-        pendingRequest: {
-          rideId: row.id,
-          passengerId: passenger.id,
-          passengerName: passenger.name,
-          passengerPhone: passenger.phone,
-          originLat: Number(row.origin_lat),
-          originLng: Number(row.origin_lng),
-          expiresAt: Date.now() + PENDING_TTL_MS,
-        },
-      }));
-    }
-  }, [user, state.isActive]);
-
-  // Auto-expira o pendingRequest após PENDING_TTL_MS sem resposta.
-  useEffect(() => {
-    if (!state.pendingRequest) return;
-    const remaining = state.pendingRequest.expiresAt - Date.now();
-    if (remaining <= 0) {
-      setState((prev) => ({ ...prev, pendingRequest: null }));
-      return;
-    }
-    const id = setTimeout(() => {
-      setState((prev) => ({ ...prev, pendingRequest: null }));
-    }, remaining);
-    return () => clearTimeout(id);
-  }, [state.pendingRequest]);
-
-  const acceptRideRequest = useCallback(async (): Promise<boolean> => {
-    const pending = state.pendingRequest;
-    if (!pending) return false;
-    const { error } = await supabase
-      .from('rides')
-      .update({ status: 'accepted' })
-      .eq('id', pending.rideId);
-    if (error) {
-      setState((prev) => ({ ...prev, error: error.message }));
-      return false;
-    }
-    setState((prev) => ({ ...prev, pendingRequest: null }));
-    return true;
-  }, [state.pendingRequest]);
-
-  const declineRideRequest = useCallback(async (): Promise<void> => {
-    const pending = state.pendingRequest;
-    if (!pending) return;
-    const { error } = await supabase
-      .from('rides')
-      .update({ status: 'cancelled', ended_at: new Date().toISOString() })
-      .eq('id', pending.rideId);
-    if (error) {
-      setState((prev) => ({ ...prev, error: error.message }));
-    }
-    setState((prev) => ({ ...prev, pendingRequest: null }));
-  }, [state.pendingRequest]);
-
+  /** Devolve quantos contactos podem receber o aviso; lança se falhar. */
   const shareRouteWithNetwork = useCallback(async (): Promise<number> => {
-    if (!user || !config || !state.currentRoute) return 0;
-    const { data, error } = await supabase
-      .from('contacts')
-      .select('contact_user_id')
-      .eq('user_id', user.id);
-    if (error || !data) return 0;
-    const contactIds = data.map((row) => row.contact_user_id);
-    if (contactIds.length === 0) return 0;
-    const payload = {
-      type: 'route_shared',
-      driver_id: user.id,
-      driver_name: user.name,
-      destination_name: state.currentRoute.destinationName,
-      origin_lat: state.currentRoute.origin.lat,
-      origin_lng: state.currentRoute.origin.lng,
-      dest_lat: state.currentRoute.dest.lat,
-      dest_lng: state.currentRoute.dest.lng,
-    };
-    const rows = contactIds.map((id) => ({
-      user_id: id,
-      type: 'route_shared',
-      payload,
-    }));
-    const { error: insertError } = await supabase.from('notifications').insert(rows);
-    if (insertError) {
-      setState((prev) => ({ ...prev, error: insertError.message }));
-      return 0;
-    }
-    return contactIds.length;
-  }, [user, config, state.currentRoute]);
+    if (!state.currentRoute) return 0;
+    return notifyContacts('route_shared', state.currentRoute.destinationName);
+  }, [state.currentRoute]);
 
   const recentDestinations = useMemo<GeoResult[]>(() => readRecentDestinations(), [state.currentRoute]);
 
@@ -254,8 +142,6 @@ export function useDriverMode() {
     clearRoute,
     activateDriverMode,
     deactivateDriverMode,
-    acceptRideRequest,
-    declineRideRequest,
     shareRouteWithNetwork,
     refreshPassengers,
   };

@@ -14,12 +14,10 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
 import { useNearbyContacts, useNearbyPassengersAtStop } from '@hooks/useNearbyContacts';
-import { useRideRequest } from '@hooks/useRideRequest';
+import { useMyRides } from '@hooks/useMyRides';
 import { useWeather } from '@hooks/useWeather';
-import { useAuthStore } from '@store/authStore';
-import { useMarketStore } from '@store/marketStore';
 import { useUiHostStore } from '@store/uiHostStore';
-import { alertNetwork } from '@services/alerts.service';
+import { notifyContacts, rideErrorKey } from '@services/rides.service';
 import { NearbyDriver } from '@types/index';
 import HeroLocationCard from '@components/home/HeroLocationCard';
 import AlertButton from '@components/home/AlertButton';
@@ -34,12 +32,9 @@ const NEARBY_RADIUS_KM = 5;
 export default function PassengerHomeScreen() {
   const { t } = useT('ride');
   const navigation = useNavigation<any>();
-  const { config } = useMarketStore();
-  const { user } = useAuthStore();
   const showToast = useUiHostStore((s) => s.showToast);
   const {
     myLocation,
-    nearestStop,
     locationLabel,
     startPassengerMode,
     isTracking,
@@ -51,7 +46,7 @@ export default function PassengerHomeScreen() {
   );
   const { nearbyDrivers, isLoading, refresh } = useNearbyContacts(myCoords, NEARBY_RADIUS_KM);
   const { nearbyPassengers } = useNearbyPassengersAtStop(myCoords, 100);
-  const { requestRide, status, error } = useRideRequest();
+  const { request } = useMyRides();
   const { temperatureC } = useWeather(myCoords);
 
   const [selectedDriver, setSelectedDriver] = useState<NearbyDriver | null>(null);
@@ -96,49 +91,43 @@ export default function PassengerHomeScreen() {
     }
   }, [isTracking, myLocation, startPassengerMode, getCurrentLocationOnce]);
 
-  // Mostra erros do ride request via Toast (P0 v2.1: nunca Alert.alert).
-  useEffect(() => {
-    if (error) {
-      showToast({ message: t('ride_request_failed'), tone: 'error' });
-    }
-  }, [error, showToast, t]);
-
   const handleAlertNetwork = useCallback(async () => {
-    if (!user || !config) return;
-    // Alvos: contactos do mesmo "stop" (drivers + passageiros). Caso a paragem ainda
-    // não esteja detectada, alerta só os motoristas no raio.
+    // Alvos: motoristas no raio e passageiros na mesma paragem.
     const targetIds = Array.from(
       new Set([...nearbyDrivers.map((d) => d.id), ...nearbyPassengers.map((p) => p.id)]),
     );
     try {
-      const count = await alertNetwork({
-        userId: user.id,
-        userName: user.name,
-        marketCode: config.code,
-        stopName: nearestStop?.name ?? null,
-        contactIds: targetIds,
-      });
-      // O feedback "Rede Alertada! · X notificados" é gerido pelo próprio AlertButton.
-      void count;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : t('alert_failed');
-      showToast({ message, tone: 'error' });
-      throw err;
+      const count = await notifyContacts('contact_waiting', locationLabel, targetIds);
+      if (count === 0) showToast({ message: t('alert_no_one'), tone: 'info' });
+      return count;
+    } catch {
+      showToast({ message: t('alert_failed'), tone: 'error' });
+      return 0;
     }
-  }, [user, config, nearbyDrivers, nearbyPassengers, nearestStop, t, showToast]);
+  }, [nearbyDrivers, nearbyPassengers, locationLabel, t, showToast]);
 
   const handleRequest = (driver: NearbyDriver) => {
     setSelectedDriver(driver);
   };
 
-  const handleConfirm = async (driver: NearbyDriver) => {
+  const handleConfirm = async (driver: NearbyDriver, destName: string) => {
+    if (!myCoords) {
+      setSelectedDriver(null);
+      showToast({ message: t('trip_error_no_location'), tone: 'error' });
+      return;
+    }
     setSubmittingRide(true);
     try {
-      const rideId = await requestRide(driver.id);
-      if (rideId) {
-        setSelectedDriver(null);
-      }
+      await request({
+        driverId: driver.id,
+        origin: { ...myCoords, name: locationLabel },
+        destName,
+      });
+    } catch (error) {
+      showToast({ message: t(rideErrorKey(error)), tone: 'error', durationMs: 4000 });
     } finally {
+      // Fecha também no erro: o aviso ficaria escondido atrás do painel.
+      setSelectedDriver(null);
       setSubmittingRide(false);
     }
   };
@@ -178,9 +167,7 @@ export default function PassengerHomeScreen() {
               temperatureC={temperatureC}
             />
             <AlertButton
-              notifiedCount={nearbyDrivers.length}
               onPress={handleAlertNetwork}
-              disabled={status !== 'idle' && status !== 'waiting'}
               style={styles.alert}
             />
             <View style={styles.sectionHeader}>
@@ -224,7 +211,6 @@ export default function PassengerHomeScreen() {
         visible={selectedDriver !== null}
         driver={selectedDriver}
         stopName={locationLabel}
-        destinationArea={undefined}
         onCancel={() => setSelectedDriver(null)}
         onConfirm={handleConfirm}
         isSubmitting={submittingRide}

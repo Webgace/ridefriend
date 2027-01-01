@@ -22,9 +22,8 @@ interface Props {
   visible: boolean;
   driver: NearbyDriver | null;
   stopName: string | null;
-  destinationArea?: string;
   onCancel: () => void;
-  onConfirm: (driver: NearbyDriver, message: string) => Promise<void> | void;
+  onConfirm: (driver: NearbyDriver, destination: string) => Promise<void> | void;
   isSubmitting?: boolean;
 }
 
@@ -34,26 +33,17 @@ export default function RideConfirmBottomSheet({
   visible,
   driver,
   stopName,
-  destinationArea,
   onCancel,
   onConfirm,
   isSubmitting,
 }: Props) {
   const { t } = useT('ride');
   const { t: tCommon } = useT('common');
-  const [message, setMessage] = useState('');
+  const [destination, setDestination] = useState('');
 
-  // Pré-preencher mensagem ao abrir o sheet com base na paragem + zona destino.
   useEffect(() => {
-    if (visible && driver) {
-      setMessage(
-        t('ride_request_message', {
-          stop: stopName ?? '...',
-          area: destinationArea ?? '...',
-        }),
-      );
-    }
-  }, [visible, driver, stopName, destinationArea, t]);
+    if (visible) setDestination('');
+  }, [visible]);
 
   const approach = useMemo(() => {
     if (!driver) return 0;
@@ -109,13 +99,16 @@ export default function RideConfirmBottomSheet({
 
             <ApproachBar progress={approach} style={styles.approachBar} />
 
-            <Text style={styles.label}>{tCommon('message')}</Text>
+            {stopName ? (
+              <Text style={styles.driverMeta}>{t('trip_from', { place: stopName })}</Text>
+            ) : null}
+            <Text style={styles.label}>{t('trip_destination_label')}</Text>
             <TextInput
               style={styles.input}
-              value={message}
-              onChangeText={setMessage}
-              multiline
-              placeholder={t('ride_request_message', { stop: '...', area: '...' })}
+              value={destination}
+              onChangeText={setDestination}
+              maxLength={120}
+              placeholder={t('driver_route_placeholder')}
               placeholderTextColor={COLORS.text3}
             />
 
@@ -129,7 +122,7 @@ export default function RideConfirmBottomSheet({
               </Pressable>
               <Pressable
                 style={({ pressed }) => [styles.confirmBtn, pressed && styles.pressed]}
-                onPress={() => onConfirm(driver, message.trim())}
+                onPress={() => onConfirm(driver, destination.trim())}
                 disabled={isSubmitting}
               >
                 <Text style={styles.confirmText}>
@@ -223,9 +216,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontFamily: FONTS.bodyRegular,
     fontSize: 14,
-    minHeight: 80,
     padding: 14,
-    textAlignVertical: 'top',
   },
   label: {
     color: COLORS.text2,

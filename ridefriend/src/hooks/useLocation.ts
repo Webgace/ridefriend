@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   getCurrentLocation,
   getPermissionStatus,
+  getTrackingMode,
+  removeLocationListener,
   requestPermissions,
   startTracking,
   stopTracking,
@@ -99,6 +101,11 @@ export function useLocation() {
   const startPassengerMode = useCallback(() => start('passenger'), [start]);
   const startDriverMode = useCallback(() => start('driver'), [start]);
 
+  /** Segue a posição sem mudar o modo: abrir o Mapa não tira ninguém de motorista. */
+  const startCurrentMode = useCallback(() => start(getTrackingMode() ?? 'passenger'), [start]);
+
+  useEffect(() => () => removeLocationListener(onTick), [onTick]);
+
   const stop = useCallback(async () => {
     await stopTracking(user?.id);
     setState((prev) => ({ ...prev, isTracking: false }));
@@ -141,6 +148,7 @@ export function useLocation() {
     ...state,
     startPassengerMode,
     startDriverMode,
+    startCurrentMode,
     stopTracking: stop,
     requestLocationPermissions: ensurePermission,
     getCurrentLocationOnce: refreshOnce,

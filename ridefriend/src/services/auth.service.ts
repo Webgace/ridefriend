@@ -60,7 +60,6 @@ export async function sendOTP(phone: string): Promise<void> {
 
   // O OTP é gerado e enviado pelo Supabase Auth (provider configurado no dashboard).
   // O canal (SMS vs WhatsApp) é definido pelo admin via app_config.otp_channel.
-  // O sms.service.ts (PL3) cobre fluxos paralelos como SOS backup e alertas de rede.
   try {
     await signInWithPhone(phone, resolveOtpChannel());
   } catch (error) {

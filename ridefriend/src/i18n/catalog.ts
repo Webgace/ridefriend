@@ -40,12 +40,13 @@ const RIDE_SECTIONS: [RegExp, string][] = [
   [/^contact_request/, 'Pedidos de contacto'],
   [/^(invite_|use_code_)/, 'Convites'],
   [/^add_tab_/, 'Adicionar contacto'],
+  [/^trip_/, 'Boleia em curso'],
   [/^map_/, 'Mapa'],
   [/^(driver_|deviation_)/, 'Início: motorista'],
   [/./, 'Início: passageiro'],
 ];
 
-const COMMON_KEYS = ['cancel', 'confirm', 'save', 'close', 'back', 'error', 'success', 'info', 'message'];
+const COMMON_KEYS = ['cancel', 'confirm', 'save', 'close', 'back', 'error', 'success', 'info'];
 
 // Existem nos ficheiros de língua mas nenhum ecrã os mostra: editá-los não teria efeito.
 const UNUSED_RIDE_KEYS = new Set([
@@ -70,10 +71,8 @@ const UNUSED_RIDE_KEYS = new Set([
   'rate_driver',
   'rate_passenger',
   'no_passengers',
-  'sos_confirm_action',
   'at_distance',
   'share_route',
-  'sos_confirm_message',
   'map_recenter',
   'map_zoom_in',
   'map_filter_all',

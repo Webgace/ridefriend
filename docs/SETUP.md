@@ -70,8 +70,13 @@ Depois executa, por esta ordem, as migrações em `ridefriend/`:
 3. `supabase_migration_social_auth.sql`
 4. `supabase_migration_security_privacy.sql` (no fim do ficheiro há consultas
    para rever à mão quem já é admin)
-5. `supabase_migration_app_content.sql` (textos e links editáveis no painel admin)
-6. `supabase_migration_legal_content.sql` (privacidade, termos, apoio, contactos e links)
+5. `supabase_migration_contact_requests.sql`
+6. `supabase_migration_invite_codes.sql`
+7. `supabase_migration_account_deletion.sql`
+8. `supabase_migration_rides.sql` (boleias e avisos; liga a extensão `pg_net`)
+9. `supabase_migration_sos.sql` (SOS)
+10. `supabase_migration_app_content.sql` (textos e links editáveis no painel admin)
+11. `supabase_migration_legal_content.sql` (privacidade, termos, apoio, contactos e links)
 
 Se voltares a correr uma das três primeiras, corre a 4 outra vez a seguir:
 a 1 e a 3 repõem regras antigas.
@@ -93,16 +98,10 @@ Cria `ridefriend/.env` (não está em git):
 ```bash
 EXPO_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=eyJ...
-EXPO_PUBLIC_AFRICAS_TALKING_USERNAME=sandbox
-EXPO_PUBLIC_AFRICAS_TALKING_API_KEY=atsk_...
-EXPO_PUBLIC_TWILIO_ACCOUNT_SID=AC...
-EXPO_PUBLIC_TWILIO_AUTH_TOKEN=...
-EXPO_PUBLIC_TWILIO_FROM_NUMBER=+15555550100
-EXPO_PUBLIC_TERMII_API_KEY=...
 ```
 
-Apenas as chaves do mercado-alvo são obrigatórias (AfricasTalking para Angola,
-Twilio para Brasil/Portugal, Termii para Nigéria).
+Nunca ponhas chaves de SMS em variáveis `EXPO_PUBLIC_*`: ficam visíveis a quem
+tiver a app instalada.
 
 ### 4.2 Backend
 Copia `backend/.env.example` para `backend/.env`:

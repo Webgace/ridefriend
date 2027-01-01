@@ -28,6 +28,7 @@ import HistoryScreen from '@screens/history/HistoryScreen';
 import ProfileScreen from '@screens/profile/ProfileScreen';
 import EmergencyContactScreen from '@screens/profile/EmergencyContactScreen';
 import SettingsScreen from '@screens/settings/SettingsScreen';
+import ReceivedSosHost from '@components/sos/ReceivedSosHost';
 import AdminScreen from '@screens/admin/AdminScreen';
 import AdminContentScreen from '@screens/admin/AdminContentScreen';
 
@@ -180,7 +181,12 @@ export function RootNavigator() {
   } else if (!user?.termsAcceptedAt) {
     inner = <OnboardingStack />;
   } else {
-    inner = <MainStack />;
+    inner = (
+      <>
+        <MainStack />
+        <ReceivedSosHost />
+      </>
+    );
   }
   return <NavigationContainer>{inner}</NavigationContainer>;
 }

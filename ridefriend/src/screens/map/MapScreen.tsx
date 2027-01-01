@@ -58,7 +58,7 @@ export default function MapScreen() {
   } = useMapData();
   const {
     isTracking,
-    startPassengerMode,
+    startCurrentMode,
     stopTracking: stopLocationTracking,
     getCurrentLocationOnce,
   } = useLocation();
@@ -86,19 +86,19 @@ export default function MapScreen() {
       getCurrentLocationOnce().catch(() => null);
     }
     if (!isTracking) {
-      startPassengerMode().catch(() => null);
+      startCurrentMode().catch(() => null);
     }
-  }, [myLocation, isTracking, getCurrentLocationOnce, startPassengerMode]);
+  }, [myLocation, isTracking, getCurrentLocationOnce, startCurrentMode]);
 
   const handleToggleSharing = useCallback(async () => {
     if (isTracking) {
       await stopLocationTracking();
       showToast({ message: t('screens:map.sharing_stopped'), tone: 'info' });
     } else {
-      const ok = await startPassengerMode();
+      const ok = await startCurrentMode();
       if (ok) showToast({ message: t('screens:map.sharing_started'), tone: 'success' });
     }
-  }, [isTracking, startPassengerMode, stopLocationTracking, showToast, t]);
+  }, [isTracking, startCurrentMode, stopLocationTracking, showToast, t]);
 
   const handleZoomOut = useCallback(() => {
     setZoom((z) => Math.max(MIN_ZOOM, z - 1));

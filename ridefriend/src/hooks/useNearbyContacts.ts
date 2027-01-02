@@ -1,11 +1,14 @@
 // Ficheiro: src/hooks/useNearbyContacts.ts | Função: motoristas/passageiros próximos da rede de contactos (P4 v2.1)
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@services/supabase';
 import { subscribeToContactsLocations, unsubscribe } from '@services/realtime.service';
 import { useAuthStore } from '@store/authStore';
 import { useMarketStore } from '@store/marketStore';
 import { haversineDistance, estimateETA } from '@utils/geo';
 import { NearbyDriver, NearbyPassenger } from '@types/index';
+
+// O motorista não recebe avisos de posição dos passageiros: volta a perguntar.
+const PASSENGERS_REFRESH_MS = 20_000;
 
 interface UseNearbyContactsState {
   nearbyDrivers: NearbyDriver[];
@@ -55,9 +58,12 @@ export function useNearbyContacts(
   });
   const channelRef = useRef<string | null>(null);
 
-  const fetchDrivers = useCallback(async () => {
+  const loadedOnce = useRef(false);
+
+  // `quiet`: actualização automática, não mostra carregamento (o ecrã piscava).
+  const fetchDrivers = useCallback(async (quiet = false) => {
     if (!user || !myLocation) return;
-    setState((prev) => ({ ...prev, isLoading: true }));
+    if (!quiet || !loadedOnce.current) setState((prev) => ({ ...prev, isLoading: true }));
 
     const { data, error } = await supabase.rpc('nearby_drivers', {
       p_user_id: user.id,
@@ -69,6 +75,7 @@ export function useNearbyContacts(
       return;
     }
 
+    loadedOnce.current = true;
     const drivers: NearbyDriver[] = (data ?? []).map((row) => ({
       id: row.driver_id,
       phone: row.phone,
@@ -105,7 +112,7 @@ export function useNearbyContacts(
       channelRef.current = channelName;
       subscribeToContactsLocations(user.id, contactIds, () => {
         // Refetch o RPC em vez de mutar o estado pontualmente — mais simples e correcto.
-        fetchDrivers().catch((err) => console.warn('realtime refetch failed:', err));
+        fetchDrivers(true).catch((err) => console.warn('realtime refetch failed:', err));
       });
     })();
 
@@ -120,7 +127,7 @@ export function useNearbyContacts(
 
   useEffect(() => {
     if (enabled && user && myLocation) {
-      fetchDrivers().catch((err) => console.warn('fetchDrivers failed:', err));
+      fetchDrivers(true).catch((err) => console.warn('fetchDrivers failed:', err));
     }
   }, [enabled, user, myLocation, fetchDrivers]);
 
@@ -212,20 +219,39 @@ export function useNearbyPassengers(route: PassengerRouteOptions | null, enabled
     error: null,
   });
 
-  const radius = useMemo(() => route?.radiusMeters ?? 500, [route]);
+  const radius = route?.radiusMeters ?? 500;
+  const originLat = route?.origin.lat;
+  const originLng = route?.origin.lng;
+  const destLat = route?.dest.lat;
+  const destLng = route?.dest.lng;
+  const latestRequest = useRef(0);
 
-  const fetch = useCallback(async () => {
-    if (!user || !route) return;
-    setState((prev) => ({ ...prev, isLoading: true }));
+  // Depende dos números e não do objecto `route`: quem chama cria um novo em cada
+  // render, e isso punha o ecrã a pedir a lista sem parar.
+  const fetch = useCallback(async (quiet = false) => {
+    if (!user) return;
+    if (
+      originLat === undefined ||
+      originLng === undefined ||
+      destLat === undefined ||
+      destLng === undefined
+    ) {
+      return;
+    }
+    const request = ++latestRequest.current;
+    if (!quiet) setState((prev) => ({ ...prev, isLoading: true }));
 
     const { data, error } = await supabase.rpc('nearby_passengers', {
       p_driver_id: user.id,
-      p_origin_lat: route.origin.lat,
-      p_origin_lng: route.origin.lng,
-      p_dest_lat: route.dest.lat,
-      p_dest_lng: route.dest.lng,
+      p_origin_lat: originLat,
+      p_origin_lng: originLng,
+      p_dest_lat: destLat,
+      p_dest_lng: destLng,
       p_radius_m: radius,
     });
+
+    // A rota mudou entretanto: esta resposta já não interessa.
+    if (request !== latestRequest.current) return;
 
     if (error) {
       setState((prev) => ({ ...prev, error: error.message, isLoading: false }));
@@ -247,25 +273,30 @@ export function useNearbyPassengers(route: PassengerRouteOptions | null, enabled
       distance: haversineDistance(
         Number(row.lat),
         Number(row.lng),
-        route.origin.lat,
-        route.origin.lng,
+        originLat,
+        originLng,
       ),
       group: row.group_type,
       location: { latitude: Number(row.lat), longitude: Number(row.lng) },
     }));
 
     setState({ nearbyPassengers: passengers, isLoading: false, error: null });
-  }, [user, route, radius, config?.code]);
+  }, [user, originLat, originLng, destLat, destLng, radius, config?.code]);
 
   useEffect(() => {
-    if (enabled && user && route) {
-      fetch().catch((err) => console.warn('fetch passengers failed:', err));
-    }
-  }, [enabled, user, route, fetch]);
+    if (!enabled) return;
+    const load = (quiet: boolean) =>
+      fetch(quiet).catch((err) => console.warn('fetch passengers failed:', err));
+    void load(false);
+    const id = setInterval(() => void load(true), PASSENGERS_REFRESH_MS);
+    return () => clearInterval(id);
+  }, [enabled, fetch]);
+
+  const refresh = useCallback(() => fetch(), [fetch]);
 
   // estimateETA disponível para callers que queiram ordenar por ETA — não é usado
   // internamente, mas exporta-se para evitar warning de import morto.
   void estimateETA;
 
-  return { ...state, refresh: fetch };
+  return { ...state, refresh };
 }

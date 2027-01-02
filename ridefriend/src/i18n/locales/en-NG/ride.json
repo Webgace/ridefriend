@@ -144,6 +144,7 @@
   "driver_route_search_failed": "The search didn't work. Check your connection and try again.",
   "sos_will_alert": "We will alert {{name}} with your location. The police are not alerted.",
   "sos_countdown": "Sending in {{seconds}}s",
+  "sos_hold_hint": "In an emergency, hold the SOS button: the alert goes out by itself after {{seconds}} seconds.",
   "sos_sending": "Sending the alert...",
   "sos_sent": "Alert sent to {{name}}'s phone with your location. If you can, call too.",
   "sos_sent_no_location": "Alert sent to {{name}}'s phone, but without your location. Call and say where you are.",

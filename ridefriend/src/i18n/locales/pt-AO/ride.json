@@ -189,6 +189,7 @@
   "trip_error_no_location": "Ainda não sabemos onde estás. Liga a localização e tenta de novo.",
   "trip_error_failed": "Não foi possível. Verifica a ligação e tenta de novo.",
   "sos_will_alert": "Vamos avisar {{name}} com a tua localização. A polícia não é avisada.",
+  "sos_hold_hint": "Numa urgência, mantém o botão SOS premido: o aviso segue sozinho ao fim de {{seconds}} segundos.",
   "sos_sending": "A enviar o aviso...",
   "sos_sent_no_location": "Aviso enviado para o telemóvel de {{name}}, mas sem a tua localização. Liga e diz onde estás.",
   "sos_not_sent": "Não conseguimos avisar {{name}}. Liga para o número de emergência.",

@@ -10,7 +10,6 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
-import { useLocation } from '@hooks/useLocation';
 import { useMapData } from '@hooks/useMapData';
 import { circlePolygon } from '@utils/geoCircle';
 import AppHeader from '@components/ui/AppHeader';
@@ -47,6 +46,7 @@ export default function MapScreen() {
   const { user } = useAuthStore();
   const showToast = useUiHostStore((s) => s.showToast);
   const {
+    location,
     region,
     detectionRadiusM,
     myLocation,
@@ -61,11 +61,14 @@ export default function MapScreen() {
     startCurrentMode,
     stopTracking: stopLocationTracking,
     getCurrentLocationOnce,
-  } = useLocation();
+    isLoading: isLocating,
+    error: locationError,
+  } = location;
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const [zoom, setZoom] = useState(INITIAL_ZOOM);
+  const autoStarted = useRef(false);
 
   // Tenta carregar o módulo nativo do MapLibre. Se falhar, render do placeholder.
   const MapLibre = useMemo(() => {
@@ -85,7 +88,9 @@ export default function MapScreen() {
     if (!myLocation) {
       getCurrentLocationOnce().catch(() => null);
     }
-    if (!isTracking) {
+    // Só uma vez: se a pessoa parar a partilha, não a voltamos a ligar sozinhos.
+    if (!isTracking && !autoStarted.current) {
+      autoStarted.current = true;
       startCurrentMode().catch(() => null);
     }
   }, [myLocation, isTracking, getCurrentLocationOnce, startCurrentMode]);
@@ -124,6 +129,14 @@ export default function MapScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {!myLocation ? (
+          <View style={styles.emptyCard}>
+            <Text style={styles.emptyText}>
+              {t(locationError && !isLocating ? 'trip_error_no_location' : 'detecting_location')}
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.mapCard}>
           {MapLibre ? (
             <MapCanvas

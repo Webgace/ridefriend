@@ -5,9 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   Share,
   StyleSheet,
@@ -26,6 +24,7 @@ import { useT } from '@hooks/useT';
 import InviteCodeCard from '@components/network/InviteCodeCard';
 import UseCodeForm from '@components/network/UseCodeForm';
 import { ContactGroup } from '@types/index';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 type Tab = 'code' | 'invite' | 'agenda' | 'search';
 
@@ -253,10 +252,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.overlay}
-      >
+      <SheetOverlay style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <Text style={styles.title}>{t('screens:add_contact.title')}</Text>
@@ -443,7 +439,7 @@ export default function AddContactSheet({ visible, onClose, onAdded }: Props) {
             <Text style={styles.closeBtnText}>{t('common:close')}</Text>
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -483,7 +479,7 @@ const styles = StyleSheet.create({
 
   onAppBadge: { backgroundColor: COLORS.greenLight, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
   onAppBadgeText: { color: COLORS.green, fontFamily: FONTS.bodySemi, fontSize: 11 },
-  overlay: { backgroundColor: 'rgba(13,31,56,0.55)', flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: 'rgba(13,31,56,0.55)' },
   phantomBadge: {
     backgroundColor: COLORS.amber,
     borderRadius: 999,

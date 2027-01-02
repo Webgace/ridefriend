@@ -17,6 +17,7 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useInviteCode } from '@hooks/useInviteCode';
 import { useT } from '@hooks/useT';
 import InviteCodeCard from '@components/network/InviteCodeCard';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 interface Props {
   visible: boolean;
@@ -81,7 +82,7 @@ export default function InviteFriendSheet({ visible, onClose }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <SheetOverlay style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.handle} />
           <Text style={styles.title}>{t('screens:invite.title')}</Text>
@@ -124,7 +125,7 @@ export default function InviteFriendSheet({ visible, onClose }: Props) {
             <Text style={styles.closeBtnText}>{t('common:close')}</Text>
           </Pressable>
         </Pressable>
-      </Pressable>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -186,8 +187,6 @@ const styles = StyleSheet.create({
   },
   overlay: {
     backgroundColor: 'rgba(13,31,56,0.35)',
-    flex: 1,
-    justifyContent: 'flex-end',
   },
   pressed: { opacity: 0.85 },
 

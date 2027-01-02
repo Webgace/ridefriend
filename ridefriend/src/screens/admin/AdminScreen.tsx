@@ -80,7 +80,7 @@ export default function AdminScreen() {
 
   if (!user?.isAdmin) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top']}>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <View style={styles.denied}>
           <Ionicons name="lock-closed" size={40} color={COLORS.text3} />
           <Text style={styles.deniedTitle}>Sem acesso</Text>
@@ -231,7 +231,7 @@ export default function AdminScreen() {
   const isRefreshing = bannersLoading || configLoading;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

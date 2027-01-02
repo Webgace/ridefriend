@@ -77,7 +77,7 @@ export default function ProfileScreen() {
   const isLoading = contactsLoading || ridesLoading || ratingsLoading;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={

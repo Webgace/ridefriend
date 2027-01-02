@@ -126,7 +126,7 @@ export default function EmergencyContactScreen() {
   }, [contact, showToast, t]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <Text style={styles.title}>{t('emergency_contact_title')}</Text>
         <Text style={styles.subtitle}>{t('emergency_contact_subtitle')}</Text>

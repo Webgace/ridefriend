@@ -84,7 +84,10 @@ export async function getCurrentLocation(): Promise<{
   accuracy?: number;
 } | null> {
   try {
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    // Balanced usa só redes e pode errar por quarteirões; fica para quando não há GPS.
+    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }).catch(
+      () => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    );
     return {
       lat: pos.coords.latitude,
       lng: pos.coords.longitude,
@@ -164,7 +167,7 @@ export async function startTracking(
 
   watcher = await Location.watchPositionAsync(
     {
-      accuracy: Location.Accuracy.Balanced,
+      accuracy: lowBatteryMode ? Location.Accuracy.Balanced : Location.Accuracy.High,
       timeInterval: interval,
       distanceInterval: DISTANCE_INTERVAL_M,
     },

@@ -2,9 +2,7 @@
 // Ref. mockup: .sheet + .sheet-overlay no ridefriend.html
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -17,6 +15,7 @@ import { NearbyDriver } from '@types/index';
 import AvatarBadge from '@components/ui/AvatarBadge';
 import ETABadge from '@components/ui/ETABadge';
 import ApproachBar from '@components/ui/ApproachBar';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 interface Props {
   visible: boolean;
@@ -58,81 +57,76 @@ export default function RideConfirmBottomSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
-      <Pressable style={styles.overlay} onPress={onCancel}>
+      <SheetOverlay style={styles.overlay} onPress={onCancel}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-            keyboardVerticalOffset={20}
-          >
-            <View style={styles.handle} />
+          <View style={styles.handle} />
 
-            <Text style={styles.title}>{t('ride_confirm_title')}</Text>
+          <Text style={styles.title}>{t('ride_confirm_title')}</Text>
 
-            <View style={styles.driverRow}>
-              <AvatarBadge name={driver.name} group={driver.group} size={56} />
-              <View style={styles.driverBody}>
-                <View style={styles.headerRow}>
-                  <Text style={styles.driverName} numberOfLines={1}>
-                    {driver.name}
-                  </Text>
-                  <View style={[styles.tag, { backgroundColor: palette.bg }]}>
-                    <Text style={[styles.tagText, { color: palette.fg }]}>
-                      {t(`rel_${driver.group}` as 'rel_family')}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.driverMeta}>
-                  {driver.distance < 1
-                    ? t('distance_m', { n: Math.round(driver.distance * 1000) })
-                    : t('distance_km', { n: driver.distance.toFixed(1) })}
-                  {driver.vehicle?.plate ? ` · ${driver.vehicle.plate}` : ''}
-                  {driver.vehicle?.model ? ` · ${driver.vehicle.model}` : ''}
+          <View style={styles.driverRow}>
+            <AvatarBadge name={driver.name} group={driver.group} size={56} />
+            <View style={styles.driverBody}>
+              <View style={styles.headerRow}>
+                <Text style={styles.driverName} numberOfLines={1}>
+                  {driver.name}
                 </Text>
-                <View style={styles.etaRow}>
-                  <ETABadge minutes={driver.eta} />
-                  {driver.rating > 0 ? (
-                    <Text style={styles.rating}>★ {driver.rating.toFixed(1)}</Text>
-                  ) : null}
+                <View style={[styles.tag, { backgroundColor: palette.bg }]}>
+                  <Text style={[styles.tagText, { color: palette.fg }]}>
+                    {t(`rel_${driver.group}` as 'rel_family')}
+                  </Text>
                 </View>
               </View>
+              <Text style={styles.driverMeta}>
+                {driver.distance < 1
+                  ? t('distance_m', { n: Math.round(driver.distance * 1000) })
+                  : t('distance_km', { n: driver.distance.toFixed(1) })}
+                {driver.vehicle?.plate ? ` · ${driver.vehicle.plate}` : ''}
+                {driver.vehicle?.model ? ` · ${driver.vehicle.model}` : ''}
+              </Text>
+              <View style={styles.etaRow}>
+                <ETABadge minutes={driver.eta} />
+                {driver.rating > 0 ? (
+                  <Text style={styles.rating}>★ {driver.rating.toFixed(1)}</Text>
+                ) : null}
+              </View>
             </View>
+          </View>
 
-            <ApproachBar progress={approach} style={styles.approachBar} />
+          <ApproachBar progress={approach} style={styles.approachBar} />
 
-            {stopName ? (
-              <Text style={styles.driverMeta}>{t('trip_from', { place: stopName })}</Text>
-            ) : null}
-            <Text style={styles.label}>{t('trip_destination_label')}</Text>
-            <TextInput
-              style={styles.input}
-              value={destination}
-              onChangeText={setDestination}
-              maxLength={120}
-              placeholder={t('driver_route_placeholder')}
-              placeholderTextColor={COLORS.text3}
-            />
+          {stopName ? (
+            <Text style={styles.driverMeta}>{t('trip_from', { place: stopName })}</Text>
+          ) : null}
+          <Text style={styles.label}>{t('trip_destination_label')}</Text>
+          <TextInput
+            style={styles.input}
+            value={destination}
+            onChangeText={setDestination}
+            maxLength={120}
+            placeholder={t('driver_route_placeholder')}
+            placeholderTextColor={COLORS.text3}
+          />
 
-            <View style={styles.actions}>
-              <Pressable
-                style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-                onPress={onCancel}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.cancelText}>{tCommon('cancel')}</Text>
-              </Pressable>
-              <Pressable
-                style={({ pressed }) => [styles.confirmBtn, pressed && styles.pressed]}
-                onPress={() => onConfirm(driver, destination.trim())}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.confirmText}>
-                  {isSubmitting ? '...' : t('confirm_ride')}
-                </Text>
-              </Pressable>
-            </View>
-          </KeyboardAvoidingView>
+          <View style={styles.actions}>
+            <Pressable
+              style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+              onPress={onCancel}
+              disabled={isSubmitting}
+            >
+              <Text style={styles.cancelText}>{tCommon('cancel')}</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.confirmBtn, pressed && styles.pressed]}
+              onPress={() => onConfirm(driver, destination.trim())}
+              disabled={isSubmitting}
+            >
+              <Text style={styles.confirmText}>
+                {isSubmitting ? '...' : t('confirm_ride')}
+              </Text>
+            </Pressable>
+          </View>
         </Pressable>
-      </Pressable>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -227,8 +221,6 @@ const styles = StyleSheet.create({
   },
   overlay: {
     backgroundColor: 'rgba(13,31,56,0.55)',
-    flex: 1,
-    justifyContent: 'flex-end',
   },
   pressed: {
     opacity: 0.85,

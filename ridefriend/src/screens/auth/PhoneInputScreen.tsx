@@ -23,6 +23,7 @@ import { getAllMarkets } from '@config/markets';
 import { useUiHostStore } from '@store/uiHostStore';
 import SocialAuthButtons from '@components/auth/SocialAuthButtons';
 import type { MarketCode } from '../../types';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 const FLAGS: Record<MarketCode, string> = {
   pt: '🇵🇹',
@@ -136,7 +137,7 @@ function MarketPickerModal({ visible, activeCode, onClose, onSelect }: PickerPro
   const markets = getAllMarkets();
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable style={styles.modalOverlay} onPress={onClose}>
+      <SheetOverlay style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.modalSheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.modalHandle} />
           <Text style={styles.modalTitle}>{t('login.pick_market')}</Text>
@@ -176,7 +177,7 @@ function MarketPickerModal({ visible, activeCode, onClose, onSelect }: PickerPro
             <Text style={styles.modalCloseText}>{t('common:close')}</Text>
           </Pressable>
         </Pressable>
-      </Pressable>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -320,8 +321,6 @@ const styles = StyleSheet.create({
   },
   modalOverlay: {
     backgroundColor: 'rgba(13,31,56,0.35)',
-    flex: 1,
-    justifyContent: 'flex-end',
   },
   modalSheet: {
     backgroundColor: COLORS.white,

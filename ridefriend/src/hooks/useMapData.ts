@@ -37,7 +37,10 @@ interface UseMapDataOptions {
 export function useMapData(options: UseMapDataOptions = {}) {
   const { filter = 'all' } = options;
   const { config } = useMarketStore();
-  const { myLocation, nearestStop } = useLocation();
+  // Cada useLocation() tem o seu próprio estado: o ecrã tem de usar este `location`,
+  // senão quem recebe a posição é outra instância e o mapa fica no centro do mercado.
+  const location = useLocation();
+  const { myLocation, nearestStop } = location;
   const myCoords = useMemo(
     () => (myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : null),
     [myLocation],
@@ -146,6 +149,7 @@ export function useMapData(options: UseMapDataOptions = {}) {
   }, [refreshDrivers, refreshPassengers]);
 
   return {
+    location,
     markers,
     region,
     detectionRadiusM: DETECTION_RADIUS_KM * 1000,

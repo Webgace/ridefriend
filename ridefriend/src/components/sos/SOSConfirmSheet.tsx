@@ -13,6 +13,7 @@ import { useEmergencyContactStore } from '@store/emergencyContactStore';
 import { getCurrentLocation } from '@services/location.service';
 import { sendSos, sosSmsUrl, telUrl, type Coords } from '@services/sos.service';
 import SosAction from '@components/sos/SosAction';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 const COUNTDOWN_SECONDS = 5;
 
@@ -95,7 +96,7 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
         if (phase !== 'sending') onClose();
       }}
     >
-      <View style={styles.overlay}>
+      <SheetOverlay style={styles.overlay}>
         <View style={styles.sheet}>
           <Text style={styles.title}>{t('sos_confirm_title')}</Text>
 
@@ -150,7 +151,7 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
             <SosAction label={tCommon(phase === 'countdown' ? 'cancel' : 'close')} onPress={onClose} />
           ) : null}
         </View>
-      </View>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
   body: { color: COLORS.text, flexShrink: 1, fontFamily: FONTS.bodyRegular, fontSize: 15 },
   countdown: { color: COLORS.amber, fontFamily: FONTS.soraBold, fontSize: 15, textAlign: 'center' },
   // eslint-disable-next-line react-native/no-color-literals
-  overlay: { backgroundColor: 'rgba(13,31,56,0.55)', flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: 'rgba(13,31,56,0.55)' },
   sending: { alignItems: 'center', flexDirection: 'row', gap: 10 },
   sheet: {
     backgroundColor: COLORS.white,

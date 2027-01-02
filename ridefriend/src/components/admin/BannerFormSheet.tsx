@@ -1,9 +1,7 @@
 // Ficheiro: src/components/admin/BannerFormSheet.tsx | Função: bottom sheet criar/editar banner
 import React, { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +17,7 @@ import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
 import type { Banner } from '@hooks/useBanners';
 import type { MarketCode } from '../../types';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 const MARKET_OPTIONS: { value: MarketCode | null; label: string }[] = [
   { value: null, label: 'Global' },
@@ -126,168 +125,163 @@ export default function BannerFormSheet({ visible, banner, onClose, onSaved }: P
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-      >
-        <Pressable style={styles.overlay} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.handle} />
-            <View style={styles.headerRow}>
-              <Text style={styles.title}>{banner ? 'Editar banner' : 'Novo banner'}</Text>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel="Fechar"
-                style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-              >
-                <Ionicons name="close" size={20} color={COLORS.text2} />
-              </Pressable>
-            </View>
+      <SheetOverlay sheetColor="#F4F6FB" style={styles.overlay} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <View style={styles.handle} />
+          <View style={styles.headerRow}>
+            <Text style={styles.title}>{banner ? 'Editar banner' : 'Novo banner'}</Text>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar"
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+            >
+              <Ionicons name="close" size={20} color={COLORS.text2} />
+            </Pressable>
+          </View>
 
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-              <Field label="Título" required>
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            <Field label="Título" required>
+              <TextInput
+                value={title}
+                onChangeText={setTitle}
+                style={styles.input}
+                placeholder="Ex.: Promoção de Setembro"
+                placeholderTextColor={COLORS.text3}
+              />
+            </Field>
+            <Field label="Corpo (opcional)">
+              <TextInput
+                value={body}
+                onChangeText={setBody}
+                style={[styles.input, styles.inputMulti]}
+                placeholder="Mensagem secundária"
+                placeholderTextColor={COLORS.text3}
+                multiline
+              />
+            </Field>
+            <Field label="Imagem URL (opcional)">
+              <TextInput
+                value={imageUrl}
+                onChangeText={setImageUrl}
+                style={styles.input}
+                placeholder="https://..."
+                placeholderTextColor={COLORS.text3}
+                autoCapitalize="none"
+              />
+            </Field>
+            <View style={styles.row2}>
+              <Field label="CTA label" style={{ flex: 1 }}>
                 <TextInput
-                  value={title}
-                  onChangeText={setTitle}
+                  value={ctaLabel}
+                  onChangeText={setCtaLabel}
                   style={styles.input}
-                  placeholder="Ex.: Promoção de Setembro"
+                  placeholder="Saber mais"
                   placeholderTextColor={COLORS.text3}
                 />
               </Field>
-              <Field label="Corpo (opcional)">
+              <Field label="CTA URL" style={{ flex: 1 }}>
                 <TextInput
-                  value={body}
-                  onChangeText={setBody}
-                  style={[styles.input, styles.inputMulti]}
-                  placeholder="Mensagem secundária"
-                  placeholderTextColor={COLORS.text3}
-                  multiline
-                />
-              </Field>
-              <Field label="Imagem URL (opcional)">
-                <TextInput
-                  value={imageUrl}
-                  onChangeText={setImageUrl}
+                  value={ctaUrl}
+                  onChangeText={setCtaUrl}
                   style={styles.input}
                   placeholder="https://..."
                   placeholderTextColor={COLORS.text3}
                   autoCapitalize="none"
                 />
               </Field>
-              <View style={styles.row2}>
-                <Field label="CTA label" style={{ flex: 1 }}>
-                  <TextInput
-                    value={ctaLabel}
-                    onChangeText={setCtaLabel}
-                    style={styles.input}
-                    placeholder="Saber mais"
-                    placeholderTextColor={COLORS.text3}
-                  />
-                </Field>
-                <Field label="CTA URL" style={{ flex: 1 }}>
-                  <TextInput
-                    value={ctaUrl}
-                    onChangeText={setCtaUrl}
-                    style={styles.input}
-                    placeholder="https://..."
-                    placeholderTextColor={COLORS.text3}
-                    autoCapitalize="none"
-                  />
-                </Field>
-              </View>
-
-              <Field label="Mercado">
-                <View style={styles.chipsRow}>
-                  {MARKET_OPTIONS.map((opt) => {
-                    const active = opt.value === marketCode;
-                    return (
-                      <Pressable
-                        key={opt.label}
-                        onPress={() => setMarketCode(opt.value)}
-                        style={({ pressed }) => [
-                          styles.chip,
-                          active && styles.chipActive,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </Field>
-
-              <View style={styles.row2}>
-                <Field label="Inicia em (ISO)" style={{ flex: 1 }}>
-                  <TextInput
-                    value={startsAt}
-                    onChangeText={setStartsAt}
-                    style={styles.input}
-                    placeholder="2026-06-01T00:00:00Z"
-                    placeholderTextColor={COLORS.text3}
-                    autoCapitalize="none"
-                  />
-                </Field>
-                <Field label="Termina em (ISO)" style={{ flex: 1 }}>
-                  <TextInput
-                    value={endsAt}
-                    onChangeText={setEndsAt}
-                    style={styles.input}
-                    placeholder="2026-06-30T00:00:00Z"
-                    placeholderTextColor={COLORS.text3}
-                    autoCapitalize="none"
-                  />
-                </Field>
-              </View>
-
-              <Field label="Prioridade (maior aparece primeiro)">
-                <TextInput
-                  value={priority}
-                  onChangeText={setPriority}
-                  style={styles.input}
-                  placeholder="0"
-                  placeholderTextColor={COLORS.text3}
-                  keyboardType="number-pad"
-                />
-              </Field>
-
-              <View style={styles.activeRow}>
-                <Text style={styles.fieldLabel}>Activo</Text>
-                <Switch
-                  value={isActive}
-                  onValueChange={setIsActive}
-                  trackColor={{ false: COLORS.gray300, true: COLORS.navy }}
-                  thumbColor={COLORS.white}
-                />
-              </View>
-            </ScrollView>
-
-            <View style={styles.footer}>
-              <Pressable
-                onPress={onClose}
-                disabled={submitting}
-                style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.cancelBtnText}>Cancelar</Text>
-              </Pressable>
-              <Pressable
-                onPress={handleSave}
-                disabled={submitting}
-                style={({ pressed }) => [
-                  styles.saveBtn,
-                  pressed && styles.pressed,
-                  submitting && styles.btnDisabled,
-                ]}
-              >
-                <Text style={styles.saveBtnText}>{submitting ? 'A guardar...' : 'Guardar'}</Text>
-              </Pressable>
             </View>
-          </Pressable>
+
+            <Field label="Mercado">
+              <View style={styles.chipsRow}>
+                {MARKET_OPTIONS.map((opt) => {
+                  const active = opt.value === marketCode;
+                  return (
+                    <Pressable
+                      key={opt.label}
+                      onPress={() => setMarketCode(opt.value)}
+                      style={({ pressed }) => [
+                        styles.chip,
+                        active && styles.chipActive,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </Field>
+
+            <View style={styles.row2}>
+              <Field label="Inicia em (ISO)" style={{ flex: 1 }}>
+                <TextInput
+                  value={startsAt}
+                  onChangeText={setStartsAt}
+                  style={styles.input}
+                  placeholder="2026-06-01T00:00:00Z"
+                  placeholderTextColor={COLORS.text3}
+                  autoCapitalize="none"
+                />
+              </Field>
+              <Field label="Termina em (ISO)" style={{ flex: 1 }}>
+                <TextInput
+                  value={endsAt}
+                  onChangeText={setEndsAt}
+                  style={styles.input}
+                  placeholder="2026-06-30T00:00:00Z"
+                  placeholderTextColor={COLORS.text3}
+                  autoCapitalize="none"
+                />
+              </Field>
+            </View>
+
+            <Field label="Prioridade (maior aparece primeiro)">
+              <TextInput
+                value={priority}
+                onChangeText={setPriority}
+                style={styles.input}
+                placeholder="0"
+                placeholderTextColor={COLORS.text3}
+                keyboardType="number-pad"
+              />
+            </Field>
+
+            <View style={styles.activeRow}>
+              <Text style={styles.fieldLabel}>Activo</Text>
+              <Switch
+                value={isActive}
+                onValueChange={setIsActive}
+                trackColor={{ false: COLORS.gray300, true: COLORS.navy }}
+                thumbColor={COLORS.white}
+              />
+            </View>
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <Pressable
+              onPress={onClose}
+              disabled={submitting}
+              style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.cancelBtnText}>Cancelar</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleSave}
+              disabled={submitting}
+              style={({ pressed }) => [
+                styles.saveBtn,
+                pressed && styles.pressed,
+                submitting && styles.btnDisabled,
+              ]}
+            >
+              <Text style={styles.saveBtnText}>{submitting ? 'A guardar...' : 'Guardar'}</Text>
+            </Pressable>
+          </View>
         </Pressable>
-      </KeyboardAvoidingView>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -360,7 +354,6 @@ const styles = StyleSheet.create({
   field: { gap: 6 },
   fieldLabel: { color: COLORS.text, fontFamily: FONTS.soraBold, fontSize: 12 },
 
-  flex: { flex: 1 },
   footer: {
     flexDirection: 'row',
     gap: 8,
@@ -395,7 +388,7 @@ const styles = StyleSheet.create({
 
   inputMulti: { minHeight: 70, textAlignVertical: 'top' },
 
-  overlay: { backgroundColor: 'rgba(13,31,56,0.35)', flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: 'rgba(13,31,56,0.35)' },
   pressed: { opacity: 0.85 },
   row2: { flexDirection: 'row', gap: 10 },
   saveBtn: {

@@ -6,6 +6,7 @@ import { COLORS, FONTS, RELATION_COLORS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import type { ContactRequest } from '@services/contactRequests.service';
 import type { ContactGroup } from '../../types';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 const GROUPS: ContactGroup[] = ['family', 'friend', 'colleague', 'neighbour'];
 
@@ -29,7 +30,7 @@ export default function AcceptRequestSheet({ request, submitting, onClose, onCon
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <SheetOverlay style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.handle} />
           <Text style={styles.title}>{t('contact_request_sheet_title', { name: request.name })}</Text>
@@ -78,7 +79,7 @@ export default function AcceptRequestSheet({ request, submitting, onClose, onCon
             </TouchableOpacity>
           </View>
         </Pressable>
-      </Pressable>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
     width: 36,
   },
   label: { color: COLORS.text, fontFamily: FONTS.soraBold, fontSize: 13, marginTop: 4 },
-  overlay: { backgroundColor: 'rgba(13,31,56,0.55)', flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: 'rgba(13,31,56,0.55)' },
   sheet: {
     backgroundColor: COLORS.white,
     borderTopLeftRadius: 30,

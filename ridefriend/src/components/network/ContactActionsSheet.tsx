@@ -5,6 +5,7 @@ import { Linking, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 interface Props {
   visible: boolean;
@@ -61,7 +62,7 @@ export default function ContactActionsSheet({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
+      <SheetOverlay style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <Text style={styles.title} numberOfLines={1}>
             {contactName}
@@ -83,7 +84,7 @@ export default function ContactActionsSheet({
             onPress={() => dial('whatsapp')}
           />
         </Pressable>
-      </Pressable>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -120,8 +121,6 @@ const styles = StyleSheet.create({
   },
   overlay: {
     backgroundColor: 'rgba(13,31,56,0.35)',
-    flex: 1,
-    justifyContent: 'flex-end',
   },
   pressed: { backgroundColor: COLORS.gray100 },
   row: {

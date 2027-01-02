@@ -2,9 +2,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +13,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
 import { placeholderProblem, placeholdersIn } from '@i18n/catalog';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 export interface EditTarget {
   key: string;
@@ -52,10 +51,7 @@ export default function ContentEditSheet({ target, localeLabel, saving, onClose,
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.overlay}
-      >
+      <SheetOverlay style={styles.overlay}>
         <View style={[styles.sheet, isPage && styles.sheetTall]}>
           <View style={styles.header}>
             <View style={styles.flex}>
@@ -136,7 +132,7 @@ export default function ContentEditSheet({ target, localeLabel, saving, onClose,
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -188,7 +184,7 @@ const styles = StyleSheet.create({
   meta: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 12, marginTop: 2 },
   original: { backgroundColor: COLORS.gray50, borderRadius: 12, gap: 4, padding: 12 },
   originalText: { color: COLORS.text, fontFamily: FONTS.bodyRegular, fontSize: 14, lineHeight: 20 },
-  overlay: { backgroundColor: 'rgba(13,31,56,0.45)', flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: 'rgba(13,31,56,0.45)' },
   pressed: { opacity: 0.85 },
   problem: { color: COLORS.red, fontFamily: FONTS.bodyMedium, fontSize: 13 },
   resetBtn: {

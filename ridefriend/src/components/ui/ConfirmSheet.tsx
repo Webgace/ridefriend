@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { COLORS, FONTS } from '@constants/theme';
 import { useUiHostStore } from '@store/uiHostStore';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 export default function ConfirmSheetHost() {
   const confirm = useUiHostStore((s) => s.confirm);
@@ -30,7 +31,7 @@ export default function ConfirmSheetHost() {
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={handleCancel}>
-      <Pressable style={styles.overlay} onPress={handleCancel}>
+      <SheetOverlay style={styles.overlay} onPress={handleCancel}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.handle} />
           <Text style={styles.title}>{confirm.title}</Text>
@@ -57,7 +58,7 @@ export default function ConfirmSheetHost() {
             </Pressable>
           </View>
         </Pressable>
-      </Pressable>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -110,8 +111,6 @@ const styles = StyleSheet.create({
   },
   overlay: {
     backgroundColor: 'rgba(13,31,56,0.55)',
-    flex: 1,
-    justifyContent: 'flex-end',
   },
   pressed: {
     opacity: 0.85,

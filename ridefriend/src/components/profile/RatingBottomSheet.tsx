@@ -15,6 +15,7 @@ import { useT } from '@hooks/useT';
 import { supabase } from '@services/supabase';
 import { useAuthStore } from '@store/authStore';
 import { useUiHostStore } from '@store/uiHostStore';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 const STORAGE = new MMKV({ id: 'ridefriend-ratings' });
 const KEY_PREFIX = 'rated:';
@@ -120,7 +121,7 @@ export default function RatingBottomSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
-      <View style={styles.overlay}>
+      <SheetOverlay style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <Text style={styles.title}>{t('rating.title')}</Text>
@@ -188,7 +189,7 @@ export default function RatingBottomSheet({
             </Pressable>
           </View>
         </View>
-      </View>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
     padding: 12,
     textAlignVertical: 'top',
   },
-  overlay: { backgroundColor: 'rgba(13,31,56,0.55)', flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: 'rgba(13,31,56,0.55)' },
 
   pressed: { opacity: 0.9 },
   sheet: {

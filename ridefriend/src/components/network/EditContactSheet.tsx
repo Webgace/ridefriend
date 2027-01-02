@@ -3,9 +3,7 @@
 // Nota: nome/telefone editáveis aplicam-se como alcunha local (MMKV); a relação persiste em Supabase.
 import React, { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +16,7 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { ContactRow } from '@hooks/useContacts';
 import type { ContactGroup } from '../../types';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 interface Props {
   visible: boolean;
@@ -74,136 +73,131 @@ export default function EditContactSheet({ visible, contact, onClose, onSave, on
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-      >
-        <Pressable style={styles.overlay} onPress={onClose}>
-          <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.header}>
-              <View style={styles.headerText}>
-                <Text style={styles.title}>{t('edit_contact.title')}</Text>
-                <Text style={styles.subtitle}>{t('edit_contact.sub')}</Text>
-              </View>
-              <Pressable
-                onPress={onClose}
-                accessibilityRole="button"
-                accessibilityLabel={t('common:close')}
-                style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
-              >
-                <Ionicons name="close" size={20} color={COLORS.text2} />
-              </Pressable>
+      <SheetOverlay sheetColor="#F4F6FB" style={styles.overlay} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
+          <View style={styles.header}>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>{t('edit_contact.title')}</Text>
+              <Text style={styles.subtitle}>{t('edit_contact.sub')}</Text>
             </View>
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t('common:close')}
+              style={({ pressed }) => [styles.closeBtn, pressed && styles.pressed]}
+            >
+              <Ionicons name="close" size={20} color={COLORS.text2} />
+            </Pressable>
+          </View>
 
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-              <Field label={t('edit_contact.name')}>
-                <TextInput
-                  value={name}
-                  onChangeText={setName}
-                  placeholder={t('edit_contact.name')}
-                  placeholderTextColor={COLORS.text3}
-                  style={styles.input}
-                  autoCapitalize="words"
+          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            <Field label={t('edit_contact.name')}>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder={t('edit_contact.name')}
+                placeholderTextColor={COLORS.text3}
+                style={styles.input}
+                autoCapitalize="words"
+              />
+            </Field>
+
+            <Field label={t('edit_contact.phone')}>
+              <TextInput
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="+244 ..."
+                placeholderTextColor={COLORS.text3}
+                style={styles.input}
+                keyboardType="phone-pad"
+              />
+            </Field>
+
+            <Field label={t('edit_contact.relation')}>
+              <Pressable
+                onPress={() => setGroupOpen((v) => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={t('edit_contact.pick_relation')}
+                style={({ pressed }) => [styles.input, styles.dropdown, pressed && styles.pressed]}
+              >
+                <Text style={styles.dropdownText}>{activeGroupLabel}</Text>
+                <Ionicons
+                  name={groupOpen ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={COLORS.text2}
                 />
-              </Field>
-
-              <Field label={t('edit_contact.phone')}>
-                <TextInput
-                  value={phone}
-                  onChangeText={setPhone}
-                  placeholder="+244 ..."
-                  placeholderTextColor={COLORS.text3}
-                  style={styles.input}
-                  keyboardType="phone-pad"
-                />
-              </Field>
-
-              <Field label={t('edit_contact.relation')}>
-                <Pressable
-                  onPress={() => setGroupOpen((v) => !v)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('edit_contact.pick_relation')}
-                  style={({ pressed }) => [styles.input, styles.dropdown, pressed && styles.pressed]}
-                >
-                  <Text style={styles.dropdownText}>{activeGroupLabel}</Text>
-                  <Ionicons
-                    name={groupOpen ? 'chevron-up' : 'chevron-down'}
-                    size={18}
-                    color={COLORS.text2}
-                  />
-                </Pressable>
-                {groupOpen ? (
-                  <View style={styles.dropdownMenu}>
-                    {GROUPS.map((g) => {
-                      const active = g === group;
-                      return (
-                        <Pressable
-                          key={g}
-                          onPress={() => {
-                            setGroup(g);
-                            setGroupOpen(false);
-                          }}
-                          style={({ pressed }) => [
-                            styles.dropdownItem,
-                            active && styles.dropdownItemActive,
-                            pressed && styles.pressed,
+              </Pressable>
+              {groupOpen ? (
+                <View style={styles.dropdownMenu}>
+                  {GROUPS.map((g) => {
+                    const active = g === group;
+                    return (
+                      <Pressable
+                        key={g}
+                        onPress={() => {
+                          setGroup(g);
+                          setGroupOpen(false);
+                        }}
+                        style={({ pressed }) => [
+                          styles.dropdownItem,
+                          active && styles.dropdownItemActive,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.dropdownItemText,
+                            active && styles.dropdownItemTextActive,
                           ]}
                         >
-                          <Text
-                            style={[
-                              styles.dropdownItemText,
-                              active && styles.dropdownItemTextActive,
-                            ]}
-                          >
-                            {t(`ride:rel_${g}`)}
-                          </Text>
-                          {active ? (
-                            <Ionicons name="checkmark" size={16} color={COLORS.navy} />
-                          ) : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                ) : null}
-              </Field>
-            </ScrollView>
+                          {t(`ride:rel_${g}`)}
+                        </Text>
+                        {active ? (
+                          <Ionicons name="checkmark" size={16} color={COLORS.navy} />
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </Field>
+          </ScrollView>
 
-            <View style={styles.footer}>
+          <View style={styles.footer}>
+            <Pressable
+              onPress={handleRemove}
+              disabled={submitting}
+              accessibilityRole="button"
+              accessibilityLabel={t('edit_contact.remove_a11y')}
+              style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
+            >
+              <Ionicons name="trash-outline" size={16} color={COLORS.red} />
+              <Text style={styles.removeBtnText}>{t('edit_contact.remove')}</Text>
+            </Pressable>
+
+            <View style={styles.footerRight}>
               <Pressable
-                onPress={handleRemove}
+                onPress={onClose}
                 disabled={submitting}
                 accessibilityRole="button"
-                accessibilityLabel={t('edit_contact.remove_a11y')}
-                style={({ pressed }) => [styles.removeBtn, pressed && styles.pressed]}
+                accessibilityLabel={t('common:cancel')}
+                style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
               >
-                <Ionicons name="trash-outline" size={16} color={COLORS.red} />
-                <Text style={styles.removeBtnText}>{t('edit_contact.remove')}</Text>
+                <Text style={styles.cancelBtnText}>{t('common:cancel')}</Text>
               </Pressable>
-
-              <View style={styles.footerRight}>
-                <Pressable
-                  onPress={onClose}
-                  disabled={submitting}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common:cancel')}
-                  style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-                >
-                  <Text style={styles.cancelBtnText}>{t('common:cancel')}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={handleSave}
-                  disabled={submitting}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common:save')}
-                  style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
-                >
-                  <Text style={styles.saveBtnText}>{t('common:save')}</Text>
-                </Pressable>
-              </View>
+              <Pressable
+                onPress={handleSave}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityLabel={t('common:save')}
+                style={({ pressed }) => [styles.saveBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.saveBtnText}>{t('common:save')}</Text>
+              </Pressable>
             </View>
-          </Pressable>
+          </View>
         </Pressable>
-      </KeyboardAvoidingView>
+      </SheetOverlay>
     </Modal>
   );
 }
@@ -263,7 +257,6 @@ const styles = StyleSheet.create({
   dropdownText: { color: COLORS.text, fontFamily: FONTS.bodyRegular, fontSize: 14 },
   field: { gap: 6 },
   fieldLabel: { color: COLORS.text, fontFamily: FONTS.soraBold, fontSize: 13 },
-  flex: { flex: 1 },
   footer: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -293,8 +286,6 @@ const styles = StyleSheet.create({
 
   overlay: {
     backgroundColor: 'rgba(13,31,56,0.35)',
-    flex: 1,
-    justifyContent: 'flex-end',
   },
   pressed: { opacity: 0.85 },
 

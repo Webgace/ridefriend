@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, FONTS } from '@constants/theme';
 import { useContactRequests } from '@hooks/useContactRequests';
@@ -60,7 +61,7 @@ export default function ContactRequestsScreen() {
   const isEmpty = pending.length === 0 && declined.length === 0;
 
   return (
-    <View style={styles.root}>
+    <SafeAreaView style={styles.root} edges={['bottom']}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -124,7 +125,7 @@ export default function ContactRequestsScreen() {
         onClose={() => setAcceptTarget(null)}
         onConfirm={(group) => void handleAccept(group)}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 

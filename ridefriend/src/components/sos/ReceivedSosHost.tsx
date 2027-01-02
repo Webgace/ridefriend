@@ -9,6 +9,7 @@ import { subscribeToNotificationType } from '@services/notifications.service';
 import { listReceivedSos, mapsUrl, markSosSeen, telUrl } from '@services/sos.service';
 import { useAuthStore } from '@store/authStore';
 import SosAction from '@components/sos/SosAction';
+import SheetOverlay from '@components/ui/SheetOverlay';
 
 const POLL_MS = 30_000;
 
@@ -42,7 +43,7 @@ export default function ReceivedSosHost() {
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={() => seen.mutate(sos.id)}>
-      <View style={styles.overlay}>
+      <SheetOverlay style={styles.overlay}>
         <View style={styles.sheet}>
           <Text style={styles.title}>{t('sos_received_title', { name: fromName })}</Text>
           <Text style={styles.body}>
@@ -64,14 +65,14 @@ export default function ReceivedSosHost() {
           ) : null}
           <SosAction label={t('sos_received_seen')} onPress={() => seen.mutate(sos.id)} />
         </View>
-      </View>
+      </SheetOverlay>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   body: { color: COLORS.text, fontFamily: FONTS.bodyRegular, fontSize: 15 },
-  overlay: { backgroundColor: COLORS.navy, flex: 1, justifyContent: 'flex-end' },
+  overlay: { backgroundColor: COLORS.navy },
   sheet: {
     backgroundColor: COLORS.white,
     borderTopLeftRadius: 30,

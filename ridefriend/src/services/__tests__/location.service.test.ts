@@ -13,7 +13,7 @@ jest.mock('expo-location', () => {
       coords: { latitude: -8.81, longitude: 13.23, accuracy: 5, heading: 0, speed: 0 },
     })),
     watchPositionAsync: jest.fn(async (_opts: unknown, _cb: unknown) => ({ remove: jest.fn() })),
-    Accuracy: { Balanced: 3 },
+    Accuracy: { Balanced: 3, High: 4 },
   };
 });
 
@@ -78,8 +78,17 @@ describe('getCurrentLocation', () => {
     expect(pos).toEqual({ lat: -8.81, lng: 13.23, accuracy: 5 });
   });
 
-  it('devolve null quando o provider falha', async () => {
+  it('sem GPS, usa a posição por redes', async () => {
     (Location.getCurrentPositionAsync as jest.Mock).mockRejectedValueOnce(new Error('gps off'));
+    const svc = loadService();
+    expect(await svc.getCurrentLocation()).toEqual({ lat: -8.81, lng: 13.23, accuracy: 5 });
+    expect(Location.getCurrentPositionAsync).toHaveBeenLastCalledWith({ accuracy: 3 });
+  });
+
+  it('devolve null quando o provider falha', async () => {
+    (Location.getCurrentPositionAsync as jest.Mock)
+      .mockRejectedValueOnce(new Error('gps off'))
+      .mockRejectedValueOnce(new Error('network off'));
     const svc = loadService();
     expect(await svc.getCurrentLocation()).toBeNull();
   });

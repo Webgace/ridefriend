@@ -1,4 +1,5 @@
 // Ficheiro: src/components/sos/SOSConfirmSheet.tsx | Função: contagem de 5s, envio do SOS e resultado (P8)
+// Com toque simples espera pelo "Enviar agora"; a contagem só arranca se o botão for mantido premido.
 // Ref. mockup: layout "SOS Confirm Sheet" no RideFriend_Design_Reference.txt
 // O resultado fica no ecrã até ser fechado e só diz que o aviso saiu quando isso
 // foi confirmado. Se não saiu, abre a SMS já escrita.
@@ -17,10 +18,12 @@ import SheetOverlay from '@components/ui/SheetOverlay';
 
 const COUNTDOWN_SECONDS = 5;
 
-type Phase = 'countdown' | 'sending' | 'sent' | 'not_sent';
+type Phase = 'ready' | 'countdown' | 'sending' | 'sent' | 'not_sent';
 
 interface Props {
   visible: boolean;
+  /** True: começa logo a contagem e envia sozinho no fim. */
+  autoSend: boolean;
   myLocation: Coords | null;
   onClose: () => void;
   /** Quando o utilizador quer configurar um contacto de emergência. */
@@ -29,14 +32,20 @@ interface Props {
 
 const open = (url: string) => void Linking.openURL(url).catch(() => null);
 
-export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfigureContact }: Props) {
+export default function SOSConfirmSheet({
+  visible,
+  autoSend,
+  myLocation,
+  onClose,
+  onConfigureContact,
+}: Props) {
   const { t } = useT('ride');
   const { t: tCommon } = useT('common');
   const user = useAuthStore((s) => s.user);
   const config = useMarketStore((s) => s.config);
   const contact = useEmergencyContactStore((s) => s.contact);
 
-  const [phase, setPhase] = useState<Phase>('countdown');
+  const [phase, setPhase] = useState<Phase>('ready');
   const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
 
   // Em ref: em movimento a posição muda a toda a hora e não pode reiniciar a contagem.
@@ -45,14 +54,14 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
 
   useEffect(() => {
     if (!visible) return;
-    setPhase('countdown');
+    setPhase(autoSend ? 'countdown' : 'ready');
     setSecondsLeft(COUNTDOWN_SECONDS);
     if (!coords.current) {
       void getCurrentLocation().then((pos) => {
         coords.current = coords.current ?? pos;
       });
     }
-  }, [visible]);
+  }, [visible, autoSend]);
 
   const smsUrl = useCallback(
     () =>
@@ -84,6 +93,7 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
   }, [counting, secondsLeft, send]);
 
   const emergencyNumber = config?.emergencyNumber ?? '112';
+  const beforeSend = phase === 'ready' || phase === 'countdown';
   const name = contact?.name ?? '';
   const sms = smsUrl();
 
@@ -101,10 +111,16 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
           <Text style={styles.title}>{t('sos_confirm_title')}</Text>
 
           {!contact ? <Text style={styles.body}>{t('sos_no_contact')}</Text> : null}
+          {contact && beforeSend ? (
+            <Text style={styles.body}>{t('sos_will_alert', { name })}</Text>
+          ) : null}
           {contact && phase === 'countdown' ? (
+            <Text style={styles.countdown}>{t('sos_countdown', { seconds: secondsLeft })}</Text>
+          ) : null}
+          {contact && phase === 'ready' ? (
             <>
-              <Text style={styles.body}>{t('sos_will_alert', { name })}</Text>
-              <Text style={styles.countdown}>{t('sos_countdown', { seconds: secondsLeft })}</Text>
+              <SosAction primary label={t('sos_send_now')} onPress={() => void send()} />
+              <Text style={styles.hint}>{t('sos_hold_hint', { seconds: COUNTDOWN_SECONDS })}</Text>
             </>
           ) : null}
           {phase === 'sending' ? (
@@ -148,7 +164,7 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
             />
           ) : null}
           {phase !== 'sending' ? (
-            <SosAction label={tCommon(phase === 'countdown' ? 'cancel' : 'close')} onPress={onClose} />
+            <SosAction label={tCommon(beforeSend ? 'cancel' : 'close')} onPress={onClose} />
           ) : null}
         </View>
       </SheetOverlay>
@@ -159,6 +175,7 @@ export default function SOSConfirmSheet({ visible, myLocation, onClose, onConfig
 const styles = StyleSheet.create({
   body: { color: COLORS.text, flexShrink: 1, fontFamily: FONTS.bodyRegular, fontSize: 15 },
   countdown: { color: COLORS.amber, fontFamily: FONTS.soraBold, fontSize: 15, textAlign: 'center' },
+  hint: { color: COLORS.text2, fontFamily: FONTS.bodyRegular, fontSize: 13 },
   // eslint-disable-next-line react-native/no-color-literals
   overlay: { backgroundColor: 'rgba(13,31,56,0.55)' },
   sending: { alignItems: 'center', flexDirection: 'row', gap: 10 },

@@ -2,7 +2,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
@@ -13,19 +12,16 @@ import { GeoResult, NearbyPassenger } from '@types/index';
 import DriverStatusCard from '@components/driver/DriverStatusCard';
 import RouteInput from '@components/driver/RouteInput';
 import PassengerOnRouteCard from '@components/driver/PassengerOnRouteCard';
-import SOSButton from '@components/ui/SOSButton';
-import SOSConfirmSheet from '@components/sos/SOSConfirmSheet';
+import SosControl from '@components/sos/SosControl';
 
 export default function DriverHomeScreen() {
   const { t } = useT('ride');
   const { t: tCommon } = useT('common');
-  const navigation = useNavigation<any>();
   const showToast = useUiHostStore((s) => s.showToast);
   const showConfirm = useUiHostStore((s) => s.showConfirm);
   const { myLocation, nearestStop, getCurrentLocationOnce } = useLocation();
   const driver = useDriverMode();
   const [routeModalOpen, setRouteModalOpen] = useState(false);
-  const [sosOpen, setSosOpen] = useState(false);
   const myCoords = myLocation
     ? { lat: myLocation.lat, lng: myLocation.lng }
     : null;
@@ -181,14 +177,7 @@ export default function DriverHomeScreen() {
         onClose={() => setRouteModalOpen(false)}
       />
 
-      <SOSButton onLongPress={() => setSosOpen(true)} />
-
-      <SOSConfirmSheet
-        visible={sosOpen}
-        myLocation={myCoords}
-        onClose={() => setSosOpen(false)}
-        onConfigureContact={() => navigation.navigate('EmergencyContact')}
-      />
+      <SosControl myLocation={myCoords} />
     </SafeAreaView>
   );
 }

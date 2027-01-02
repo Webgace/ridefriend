@@ -16,8 +16,7 @@ import AppHeader from '@components/ui/AppHeader';
 import InviteFriendSheet from '@components/ui/InviteFriendSheet';
 import AvatarBadge from '@components/ui/AvatarBadge';
 import ETABadge from '@components/ui/ETABadge';
-import SOSButton from '@components/ui/SOSButton';
-import SOSConfirmSheet from '@components/sos/SOSConfirmSheet';
+import SosControl from '@components/sos/SosControl';
 
 const OSM_RASTER_STYLE = {
   version: 8,
@@ -66,7 +65,6 @@ export default function MapScreen() {
   } = location;
 
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [sosOpen, setSosOpen] = useState(false);
   const [zoom, setZoom] = useState(INITIAL_ZOOM);
   const autoStarted = useRef(false);
 
@@ -253,14 +251,7 @@ export default function MapScreen() {
         )}
       </ScrollView>
 
-      <SOSButton onLongPress={() => setSosOpen(true)} />
-
-      <SOSConfirmSheet
-        visible={sosOpen}
-        myLocation={myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : null}
-        onClose={() => setSosOpen(false)}
-        onConfigureContact={() => navigation.navigate('EmergencyContact')}
-      />
+      <SosControl myLocation={myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : null} />
 
       <InviteFriendSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} />
     </SafeAreaView>

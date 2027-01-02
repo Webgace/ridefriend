@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
@@ -24,14 +23,12 @@ import AlertButton from '@components/home/AlertButton';
 import DriverCard from '@components/home/DriverCard';
 import RideConfirmBottomSheet from '@components/home/RideConfirmBottomSheet';
 import PassengerAtStopCard from '@components/home/PassengerAtStopCard';
-import SOSButton from '@components/ui/SOSButton';
-import SOSConfirmSheet from '@components/sos/SOSConfirmSheet';
+import SosControl from '@components/sos/SosControl';
 
 const NEARBY_RADIUS_KM = 5;
 
 export default function PassengerHomeScreen() {
   const { t } = useT('ride');
-  const navigation = useNavigation<any>();
   const showToast = useUiHostStore((s) => s.showToast);
   const {
     myLocation,
@@ -51,7 +48,6 @@ export default function PassengerHomeScreen() {
 
   const [selectedDriver, setSelectedDriver] = useState<NearbyDriver | null>(null);
   const [submittingRide, setSubmittingRide] = useState(false);
-  const [sosOpen, setSosOpen] = useState(false);
   const [waitingFor, setWaitingFor] = useState<string | undefined>(undefined);
 
   // Conta há quanto tempo o utilizador está na paragem actual. Reinicia ao mudar de paragem.
@@ -132,10 +128,6 @@ export default function PassengerHomeScreen() {
     }
   };
 
-  const handleSOS = () => {
-    setSosOpen(true);
-  };
-
   const renderEmpty = useCallback(() => {
     if (isLoading) return null;
     return (
@@ -198,14 +190,7 @@ export default function PassengerHomeScreen() {
         }
       />
 
-      <SOSButton onLongPress={handleSOS} />
-
-      <SOSConfirmSheet
-        visible={sosOpen}
-        myLocation={myCoords}
-        onClose={() => setSosOpen(false)}
-        onConfigureContact={() => navigation.navigate('EmergencyContact')}
-      />
+      <SosControl myLocation={myCoords} />
 
       <RideConfirmBottomSheet
         visible={selectedDriver !== null}

@@ -23,8 +23,7 @@ import { useT } from '@hooks/useT';
 import { useLocation } from '@hooks/useLocation';
 import { useUiHostStore } from '@store/uiHostStore';
 import AvatarBadge from '@components/ui/AvatarBadge';
-import SOSButton from '@components/ui/SOSButton';
-import SOSConfirmSheet from '@components/sos/SOSConfirmSheet';
+import SosControl from '@components/sos/SosControl';
 import AddContactSheet from '@components/network/AddContactSheet';
 import EditContactSheet from '@components/network/EditContactSheet';
 import ContactActionsSheet from '@components/network/ContactActionsSheet';
@@ -64,7 +63,6 @@ export default function NetworkScreen() {
   const [addOpen, setAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ContactRow | null>(null);
   const [actionsTarget, setActionsTarget] = useState<ContactRow | null>(null);
-  const [sosOpen, setSosOpen] = useState(false);
 
   const activeCount = contacts.filter((c) => c.status !== 'offline').length;
   const { buildMessage } = useInviteCode();
@@ -240,14 +238,7 @@ export default function NetworkScreen() {
         ) : null}
       </ScrollView>
 
-      <SOSButton onLongPress={() => setSosOpen(true)} />
-
-      <SOSConfirmSheet
-        visible={sosOpen}
-        myLocation={myLocation ? { lat: myLocation.lat, lng: myLocation.lng } : null}
-        onClose={() => setSosOpen(false)}
-        onConfigureContact={() => navigation.navigate('EmergencyContact')}
-      />
+      <SosControl myLocation={myCoords} />
 
       <AddContactSheet
         visible={addOpen}

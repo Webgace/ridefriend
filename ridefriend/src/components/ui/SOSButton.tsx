@@ -7,13 +7,15 @@ import { COLORS, FONTS } from '@constants/theme';
 import { useT } from '@hooks/useT';
 
 interface Props {
+  /** Toque simples: abre o painel sem enviar nada. */
+  onPress: () => void;
   onLongPress: () => void;
   style?: ViewStyle;
   /** Long press em ms para evitar activação acidental. Spec P8: 1500ms. */
   longPressMs?: number;
 }
 
-export default function SOSButton({ onLongPress, style, longPressMs = 1500 }: Props) {
+export default function SOSButton({ onPress, onLongPress, style, longPressMs = 1500 }: Props) {
   const { t } = useT('ride');
 
   const handle = () => {
@@ -23,7 +25,9 @@ export default function SOSButton({ onLongPress, style, longPressMs = 1500 }: Pr
 
   return (
     <Pressable
+      accessibilityRole="button"
       accessibilityLabel={t('sos_label')}
+      onPress={onPress}
       onLongPress={handle}
       delayLongPress={longPressMs}
       style={({ pressed }) => [styles.btn, pressed && styles.pressed, style]}
